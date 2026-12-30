@@ -212,7 +212,7 @@
       color: #fde68a;
     }
 
-    /* Dual-View Stage Grid */
+    /* Multi-View Stage Grid (Triple / Behind Focus / Classic Split) */
     .stage-grid {
       display: grid;
       grid-template-columns: 1fr;
@@ -220,12 +220,28 @@
     }
 
     @media (min-width: 1024px) {
+      .stage-grid.layout-triple {
+        grid-template-columns: 1.24fr 1fr;
+        grid-template-rows: auto auto;
+      }
+      .stage-grid.layout-triple #behindPane {
+        grid-row: 1 / span 2;
+      }
       .stage-grid.layout-split {
         grid-template-columns: 1.42fr 1fr;
       }
-      .stage-grid.layout-topfocus {
-        grid-template-columns: 1fr 1.42fr;
+      .stage-grid.layout-behind {
+        grid-template-columns: 1fr;
       }
+    }
+
+    .stage-grid.layout-split #behindPane {
+      display: none;
+    }
+
+    .stage-grid.layout-behind #sidePane,
+    .stage-grid.layout-behind #topPane {
+      display: none;
     }
 
     .viewport-pane {
@@ -316,20 +332,88 @@
     .canvas-box {
       position: relative;
       width: 100%;
-      height: 310px;
+      height: 300px;
       background: var(--bg-950);
     }
 
     @media (min-width: 640px) {
       .canvas-box {
-        height: 365px;
+        height: 350px;
       }
     }
 
     @media (min-width: 1024px) {
       .canvas-box {
-        height: 390px;
+        height: 380px;
       }
+      .stage-grid.layout-triple #behindPane .canvas-box {
+        height: 100%;
+        min-height: 492px;
+        flex: 1;
+      }
+      .stage-grid.layout-triple #sidePane .canvas-box,
+      .stage-grid.layout-triple #topPane .canvas-box {
+        height: 222px;
+      }
+      .stage-grid.layout-behind #behindPane .canvas-box {
+        height: 480px;
+      }
+    }
+
+    .behind-canvas-box {
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .behind-canvas-box.dragging {
+      cursor: grabbing;
+    }
+
+    .behind-cam-controls {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px 12px;
+      padding: 8px 11px;
+      background: rgba(10, 16, 30, 0.98);
+      border-top: 1px solid var(--border);
+    }
+
+    @media (min-width: 640px) {
+      .behind-cam-controls {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .cam-slider-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      color: var(--text-sub);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cam-slider-item label {
+      white-space: nowrap;
+      color: #cbd5e1;
+      min-width: 30px;
+    }
+
+    .cam-slider-item input[type="range"] {
+      flex: 1;
+      min-width: 60px;
+      accent-color: var(--sky);
+      cursor: pointer;
+      height: 5px;
+    }
+
+    .cam-slider-val {
+      min-width: 44px;
+      text-align: right;
+      color: var(--sky);
+      font-size: 10.5px;
+      white-space: nowrap;
     }
 
     canvas {
@@ -1097,19 +1181,53 @@
             <button id="btnHandRight" class="seg-btn">🤚 右手持拍</button>
           </div>
 
-          <div class="seg-group" aria-label="雙視角排版">
-            <button id="btnLayoutSplit" class="seg-btn active">📐 側視為主</button>
-            <button id="btnLayoutTop" class="seg-btn">🗺 俯視為主</button>
+          <div class="seg-group" aria-label="視角排版切換">
+            <button id="btnLayoutTriple" class="seg-btn active">🧩 三視角同步</button>
+            <button id="btnLayoutBehind" class="seg-btn">👁 我方視角放大</button>
+            <button id="btnLayoutSplit" class="seg-btn">📐 側視＋俯視</button>
           </div>
 
           <div id="liveStatusPill" class="status-pill">準備就緒</div>
         </div>
       </div>
 
-      <!-- Dual-View Synchronized Canvas Stage -->
-      <div id="stageGrid" class="stage-grid layout-split">
+      <!-- Multi-View Synchronized Canvas Stage -->
+      <div id="stageGrid" class="stage-grid layout-triple">
+        <!-- Behind-Player 3D Perspective Pane -->
+        <div id="behindPane" class="viewport-pane">
+          <div class="pane-bar">
+            <span class="pane-title">③ 我方視角（背後 3D｜可拖曳平移・滾輪縮放）</span>
+            <div class="pane-ctrls">
+              <button id="btnBehindPresetStd" class="mini-btn active">標準</button>
+              <button id="btnBehindPresetLow" class="mini-btn">低平看網</button>
+              <button id="btnBehindPresetNear" class="mini-btn">近檯特寫</button>
+              <button id="btnBehindReset" class="mini-btn">↺ 重設</button>
+            </div>
+          </div>
+          <div id="behindCanvasBox" class="canvas-box behind-canvas-box">
+            <canvas id="behindCanvas"></canvas>
+          </div>
+          <div class="behind-cam-controls" aria-label="我方背後視角鏡頭控制">
+            <div class="cam-slider-item">
+              <label for="rngBehindDist">遠近</label>
+              <input id="rngBehindDist" type="range" min="0.55" max="3.60" step="0.05" value="1.65" />
+              <span id="valBehindDist" class="cam-slider-val">1.65m</span>
+            </div>
+            <div class="cam-slider-item">
+              <label for="rngBehindLat">左右</label>
+              <input id="rngBehindLat" type="range" min="-1.20" max="1.20" step="0.04" value="0.00" />
+              <span id="valBehindLat" class="cam-slider-val">中路</span>
+            </div>
+            <div class="cam-slider-item">
+              <label for="rngBehindHeight">上下</label>
+              <input id="rngBehindHeight" type="range" min="0.12" max="1.55" step="0.03" value="0.62" />
+              <span id="valBehindHeight" class="cam-slider-val">0.62m</span>
+            </div>
+          </div>
+        </div>
+
         <!-- Side View Pane -->
-        <div class="viewport-pane">
+        <div id="sidePane" class="viewport-pane">
           <div class="pane-bar">
             <span class="pane-title">① 側視物理視角（弧線・拍面・揮拍）</span>
             <div class="pane-ctrls">
@@ -1131,7 +1249,7 @@
         </div>
 
         <!-- Top-Down Tactical View Pane -->
-        <div class="viewport-pane">
+        <div id="topPane" class="viewport-pane">
           <div class="pane-bar">
             <span class="pane-title">② 俯視戰術視角</span>
             <div class="pane-ctrls">
@@ -1396,7 +1514,13 @@
     const state = {
       appMode: 'study',          // 'study' | 'quiz'
       handedness: 'left',        // 'left' (左手持拍預設) | 'right' (右手持拍)
-      stageLayout: 'split',      // 'split' (側視為主) | 'topfocus' (俯視為主)
+      stageLayout: 'triple',     // 'triple' (三視角同步) | 'behind' (我方視角放大) | 'split' (側視＋俯視)
+      behindCam: {
+        dist: 1.65,              // meters behind our endline (x = 2.74 + dist)
+        latX: 0.0,               // meters left (-) to right (+) from our perspective (eye.z = -latX)
+        height: 0.62,            // meters above tabletop
+        preset: 'std'            // 'std' | 'low' | 'near' | 'custom'
+      },
       ballType: 'sideback',
       sidespinDir: 'cw',         // 'cw' (俯視順時針 ↻ 正手順旋) | 'ccw' (俯視逆時針 ↺ 逆旋轉/勾手)
       length: 'short',           // 'short' | 'half' | 'long'
@@ -2916,6 +3040,8 @@
     const sideCtx = sideCanvas.getContext('2d');
     const topCanvas = document.getElementById('topCanvas');
     const topCtx = topCanvas.getContext('2d');
+    const behindCanvas = document.getElementById('behindCanvas');
+    const behindCtx = behindCanvas.getContext('2d');
 
     function isQuizHidingSpoilers() {
       return state.appMode === 'quiz' && quizState.phase === 'question';
@@ -2923,11 +3049,19 @@
 
     function resizeCanvases() {
       const dpr = window.devicePixelRatio || 1;
-      [sideCanvas, topCanvas].forEach(c => {
+      [sideCanvas, topCanvas, behindCanvas].forEach(c => {
+        if (!c) return;
         const rect = c.getBoundingClientRect();
+        if (rect.width < 2 || rect.height < 2) return;
         c.width = Math.max(1, Math.floor(rect.width * dpr));
         c.height = Math.max(1, Math.floor(rect.height * dpr));
       });
+    }
+
+    function drawAllViews() {
+      drawSideView();
+      drawTopDownView();
+      drawBehindView();
     }
 
     function getFrameAtTime(t) {
@@ -3731,6 +3865,523 @@
       ctx.restore();
     }
 
+    /*************************************************************************
+     * 5B. BEHIND-PLAYER 3D PERSPECTIVE VIEW (NO CHARACTER MODEL, PAN + ZOOM)
+     *************************************************************************/
+    function createBehindCamera(W, H) {
+      const { dist, latX, height } = state.behindCam;
+      // Camera sits behind receiver endline (x = 2.74 + dist) looking toward -X across the net.
+      // From receiver's POV facing -X: +Z is LEFT, -Z is RIGHT => eye.z = -latX.
+      const eye = { x: TABLE_LENGTH + dist, y: height, z: -latX };
+      const target = {
+        x: 1.38,
+        y: Math.max(-0.08, height * 0.24 - 0.06),
+        z: -latX
+      };
+
+      const fx = target.x - eye.x;
+      const fy = target.y - eye.y;
+      const fz = target.z - eye.z;
+      const fLen = Math.hypot(fx, fy, fz) || 1;
+      const fwd = { x: fx / fLen, y: fy / fLen, z: fz / fLen };
+
+      // right = normalize(fwd x worldUp(0,1,0)) = (-fwd.z, 0, fwd.x)
+      const rx = -fwd.z;
+      const rz = fwd.x;
+      const rLen = Math.hypot(rx, rz) || 1;
+      const right = { x: rx / rLen, y: 0, z: rz / rLen };
+
+      // up = right x fwd
+      const up = {
+        x: right.y * fwd.z - right.z * fwd.y,
+        y: right.z * fwd.x - right.x * fwd.z,
+        z: right.x * fwd.y - right.y * fwd.x
+      };
+
+      const fovScale = Math.min(W, H) * 0.96;
+
+      function project(wx, wy, wz) {
+        const dx = wx - eye.x;
+        const dy = wy - eye.y;
+        const dz = wz - eye.z;
+        const cx = dx * right.x + dy * right.y + dz * right.z;
+        const cy = dx * up.x + dy * up.y + dz * up.z;
+        const cz = dx * fwd.x + dy * fwd.y + dz * fwd.z;
+        if (cz < 0.08) return null;
+        return {
+          x: W * 0.5 + (cx / cz) * fovScale,
+          y: H * 0.54 - (cy / cz) * fovScale,
+          depth: cz,
+          scale: fovScale / cz
+        };
+      }
+
+      return { eye, project };
+    }
+
+    function drawPoly3D(ctx, cam, pts, fill, stroke, lineWidth = 1) {
+      const proj = [];
+      for (const pt of pts) {
+        const pr = cam.project(pt[0], pt[1], pt[2]);
+        if (!pr) return false;
+        proj.push(pr);
+      }
+      ctx.beginPath();
+      proj.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.closePath();
+      if (fill) {
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = lineWidth;
+        ctx.stroke();
+      }
+      return true;
+    }
+
+    function drawLine3D(ctx, cam, p1, p2, stroke, lineWidth = 1.5, dash = null) {
+      const a = cam.project(p1[0], p1[1], p1[2]);
+      const b = cam.project(p2[0], p2[1], p2[2]);
+      if (!a || !b) return;
+      ctx.save();
+      if (dash) ctx.setLineDash(dash);
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawRing3D(ctx, cam, cx, cy, cz, radius, fill, stroke, lineWidth = 1.5, dash = null) {
+      const segs = 22;
+      const proj = [];
+      for (let i = 0; i < segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const pr = cam.project(cx + Math.cos(a) * radius, cy, cz + Math.sin(a) * radius);
+        if (!pr) return;
+        proj.push(pr);
+      }
+      ctx.save();
+      if (dash) ctx.setLineDash(dash);
+      ctx.beginPath();
+      proj.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+      ctx.restore();
+    }
+
+    function drawTrail3DSplit(ctx, cam, frames, startIdx, endIdx, sideFilter, color, lineWidth, isGroundShadow = false, dash = null) {
+      if (endIdx <= startIdx) return;
+      ctx.save();
+      if (dash) ctx.setLineDash(dash);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      let drawing = false;
+      ctx.beginPath();
+      for (let i = startIdx; i <= endIdx; i++) {
+        const f = frames[i];
+        const inSide = sideFilter === 'far' ? (f.x <= NET_X + 0.015) : (f.x >= NET_X - 0.015);
+        const onTable = !isGroundShadow || (f.x >= 0 && f.x <= TABLE_LENGTH && Math.abs(f.z) <= TABLE_WIDTH / 2);
+        if (!inSide || !onTable) {
+          drawing = false;
+          continue;
+        }
+        const pr = cam.project(f.x, isGroundShadow ? 0.004 : f.y, f.z);
+        if (!pr) {
+          drawing = false;
+          continue;
+        }
+        if (!drawing) {
+          ctx.moveTo(pr.x, pr.y);
+          drawing = true;
+        } else {
+          ctx.lineTo(pr.x, pr.y);
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBehindPaddle3D(ctx, cam, t) {
+      const imp = simData.impactPoint;
+      const dt = t - simData.impactTime;
+      const span = simData.swingSpan;
+      const sv = simData.swingVec;
+
+      let swingProgress = 0;
+      if (dt < 0) swingProgress = Math.max(-1, dt / 0.18) * 0.72;
+      else swingProgress = Math.min(1, dt / 0.20) * 0.85;
+
+      const px = imp.x + 0.045 + sv.dx * span * swingProgress;
+      const py = imp.y + sv.dy * span * swingProgress;
+      const pz = imp.z;
+
+      // 3D paddle orientation matching side tilt (paddleAngleDeg) + top-down yaw (paddleYawDeg)
+      const tiltRad = ((simData.paddleAngleDeg - 90) * Math.PI) / 180;
+      const yawRad = (simData.paddleYawDeg * Math.PI) / 180;
+
+      const cosT = Math.cos(tiltRad), sinT = Math.sin(tiltRad);
+      const cosY = Math.cos(yawRad), sinY = Math.sin(yawRad);
+
+      const n = { x: -cosT * cosY, y: sinT, z: -cosT * sinY };
+      const u = { x: sinT * cosY,  y: cosT, z: sinT * sinY };
+      const w = { x: sinY,         y: 0,    z: -cosY };
+
+      // Swing path 3D arrow (annotations)
+      if (state.showAnnotations) {
+        const bx = imp.x + 0.045 - sv.dx * span * 0.65;
+        const by = imp.y - sv.dy * span * 0.65;
+        const fx = imp.x + 0.045 + sv.dx * span * 0.78;
+        const fy = imp.y + sv.dy * span * 0.78;
+        const pStart = cam.project(bx, by, imp.z);
+        const pEnd = cam.project(fx, fy, imp.z);
+        if (pStart && pEnd) {
+          drawArrow2D(ctx, pStart.x, pStart.y, pEnd.x, pEnd.y, simData.isError ? 'rgba(244, 63, 94, 0.82)' : 'rgba(52, 211, 153, 0.85)', 2.4, 8);
+        }
+      }
+
+      // Check which side of blade faces the camera (red hitting face vs dark back rubber)
+      const toEyeX = cam.eye.x - px;
+      const toEyeY = cam.eye.y - py;
+      const toEyeZ = cam.eye.z - pz;
+      const facingRed = (n.x * toEyeX + n.y * toEyeY + n.z * toEyeZ) > 0;
+
+      const rx = 0.078; // half-width (m)
+      const ry = 0.085; // half-height (m)
+
+      // Wood handle extending along -u (offset slightly toward holding hand for realism without character)
+      const handleCorners = [
+        [-0.014, -ry - 0.002],
+        [ 0.014, -ry - 0.002],
+        [ 0.015, -ry - 0.105],
+        [-0.015, -ry - 0.105]
+      ].map(([hw, hu]) => [
+        px + w.x * hw + u.x * hu,
+        py + w.y * hw + u.y * hu,
+        pz + w.z * hw + u.z * hu
+      ]);
+      drawPoly3D(ctx, cam, handleCorners, 'rgba(180, 83, 9, 0.78)', 'rgba(253, 230, 138, 0.65)', 1.2);
+
+      // Translucent 3D blade oval (allows seeing incoming ball cleanly through the paddle)
+      const bladePts = [];
+      const segs = 18;
+      for (let i = 0; i < segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        const cw = Math.cos(a) * rx;
+        const cu = Math.sin(a) * ry;
+        bladePts.push([
+          px + w.x * cw + u.x * cu,
+          py + w.y * cw + u.y * cu,
+          pz + w.z * cw + u.z * cu
+        ]);
+      }
+
+      const bladeFill = facingRed ? 'rgba(239, 68, 68, 0.56)' : 'rgba(30, 41, 59, 0.58)';
+      const bladeStroke = simData.isError ? '#fb7185' : (facingRed ? '#fca5a5' : '#ef4444');
+      drawPoly3D(ctx, cam, bladePts, bladeFill, bladeStroke, 2.2);
+
+      // Subtle paddle normal vector showing exact 3D face aim direction
+      if (state.showAnnotations) {
+        const pOrigin = cam.project(px, py, pz);
+        const pTip = cam.project(px + n.x * 0.22, py + n.y * 0.22, pz + n.z * 0.22);
+        if (pOrigin && pTip) {
+          drawArrow2D(ctx, pOrigin.x, pOrigin.y, pTip.x, pTip.y, 'rgba(255, 255, 255, 0.85)', 1.8, 6);
+        }
+      }
+    }
+
+    function drawBehindBall3D(ctx, cam, frame, idx, hideSpoilers) {
+      // Soft tabletop shadow directly underneath ball
+      if (frame.x >= 0 && frame.x <= TABLE_LENGTH && Math.abs(frame.z) <= TABLE_WIDTH / 2) {
+        const hFactor = Math.max(0.45, 1 - frame.y * 0.65);
+        drawRing3D(ctx, cam, frame.x, 0.003, frame.z, 0.026 * hFactor, 'rgba(2, 6, 23, 0.42)', null);
+      }
+
+      const pr = cam.project(frame.x, frame.y, frame.z);
+      if (!pr) return;
+      const r = Math.max(3.5, Math.min(26, BALL_RADIUS_M * pr.scale * 1.35));
+
+      ctx.save();
+      const grad = ctx.createRadialGradient(pr.x - r * 0.3, pr.y - r * 0.3, r * 0.12, pr.x, pr.y, r);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.75, '#f1f5f9');
+      grad.addColorStop(1, '#94a3b8');
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle orange seam band rotating with spin
+      ctx.strokeStyle = 'rgba(249, 115, 22, 0.8)';
+      ctx.lineWidth = Math.max(1.2, r * 0.16);
+      ctx.beginPath();
+      ctx.arc(pr.x, pr.y, r * 0.72, frame.theta, frame.theta + Math.PI * 0.85);
+      ctx.stroke();
+
+      // Incoming spin cue halo
+      if (!hideSpoilers && idx <= simData.impactIndex && simData.hasSide) {
+        drawSpinArc2D(ctx, pr.x, pr.y, r + 5.5, simData.sideSign > 0, '#38bdf8', 1.7);
+      }
+      ctx.restore();
+    }
+
+    function drawBehindView() {
+      if (!simData || !behindCanvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const W = behindCanvas.width / dpr;
+      const H = behindCanvas.height / dpr;
+      if (W < 10 || H < 10) return;
+
+      const ctx = behindCtx;
+      const hideSpoilers = isQuizHidingSpoilers();
+      const isLeft = state.handedness === 'left';
+      const cam = createBehindCamera(W, H);
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Court Arena Background
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, '#050a14');
+      bgGrad.addColorStop(0.55, '#0c1528');
+      bgGrad.addColorStop(1, '#142038');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle horizon court floor line
+      const floorFarL = cam.project(-1.5, -0.76,  2.2);
+      const floorFarR = cam.project(-1.5, -0.76, -2.2);
+      if (floorFarL && floorFarR) {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, (floorFarL.y + floorFarR.y) * 0.5);
+        ctx.lineTo(W, (floorFarL.y + floorFarR.y) * 0.5);
+        ctx.stroke();
+      }
+
+      const hw = TABLE_WIDTH / 2;
+
+      // Table legs & dark undercarriage apron (grounds the 3D table)
+      const legOffsets = [
+        [0.32,  hw - 0.14], [0.32, -(hw - 0.14)],
+        [2.42,  hw - 0.14], [2.42, -(hw - 0.14)]
+      ];
+      legOffsets.forEach(([lx, lz]) => {
+        drawLine3D(ctx, cam, [lx, -0.05, lz], [lx, -0.76, lz], '#334155', 5);
+      });
+      // Front & side apron thickness
+      drawPoly3D(ctx, cam, [
+        [TABLE_LENGTH, 0, hw], [TABLE_LENGTH, 0, -hw],
+        [TABLE_LENGTH, -0.055, -hw], [TABLE_LENGTH, -0.055, hw]
+      ], '#172554', '#1e3a8a', 1);
+      drawPoly3D(ctx, cam, [
+        [0, 0, hw], [TABLE_LENGTH, 0, hw],
+        [TABLE_LENGTH, -0.055, hw], [0, -0.055, hw]
+      ], '#132048', null);
+      drawPoly3D(ctx, cam, [
+        [0, 0, -hw], [TABLE_LENGTH, 0, -hw],
+        [TABLE_LENGTH, -0.055, -hw], [0, -0.055, -hw]
+      ], '#132048', null);
+
+      // ITTF Blue Table Top (far half slightly darker for 3D depth)
+      drawPoly3D(ctx, cam, [
+        [0, 0, hw], [0, 0, -hw], [NET_X, 0, -hw], [NET_X, 0, hw]
+      ], '#1b47c2', null);
+      drawPoly3D(ctx, cam, [
+        [NET_X, 0, hw], [NET_X, 0, -hw], [TABLE_LENGTH, 0, -hw], [TABLE_LENGTH, 0, hw]
+      ], '#2256e0', null);
+
+      // Tactical Court Zones Overlay on 3D Tabletop
+      if (state.showCourtZones) {
+        const thirdW = TABLE_WIDTH / 3;
+        // Left side of screen = +Z (hw to hw - thirdW); Right side of screen = -Z (-hw + thirdW to -hw)
+        const leftZoneColor  = isLeft ? 'rgba(52, 211, 153, 0.16)' : 'rgba(56, 189, 248, 0.14)';
+        const rightZoneColor = isLeft ? 'rgba(56, 189, 248, 0.14)' : 'rgba(52, 211, 153, 0.16)';
+
+        drawPoly3D(ctx, cam, [
+          [NET_X, 0.001, hw], [NET_X, 0.001, hw - thirdW],
+          [TABLE_LENGTH, 0.001, hw - thirdW], [TABLE_LENGTH, 0.001, hw]
+        ], leftZoneColor, null);
+        drawPoly3D(ctx, cam, [
+          [NET_X, 0.001, -hw + thirdW], [NET_X, 0.001, -hw],
+          [TABLE_LENGTH, 0.001, -hw], [TABLE_LENGTH, 0.001, -hw + thirdW]
+        ], rightZoneColor, null);
+
+        // Highlight active receiving zone on our half
+        let zA = -hw + thirdW, zB = hw - thirdW;
+        if (state.placement === 'fh') {
+          zA = isLeft ? hw - thirdW : -hw;
+          zB = isLeft ? hw : -hw + thirdW;
+        } else if (state.placement === 'bh') {
+          zA = isLeft ? -hw : hw - thirdW;
+          zB = isLeft ? -hw + thirdW : hw;
+        }
+        drawPoly3D(ctx, cam, [
+          [NET_X, 0.002, zA], [NET_X, 0.002, zB],
+          [TABLE_LENGTH, 0.002, zB], [TABLE_LENGTH, 0.002, zA]
+        ], 'rgba(251, 191, 36, 0.15)', null);
+
+        // Zone dashed dividers
+        drawLine3D(ctx, cam, [0, 0.002, hw - thirdW], [TABLE_LENGTH, 0.002, hw - thirdW], 'rgba(248, 250, 252, 0.22)', 1, [4, 4]);
+        drawLine3D(ctx, cam, [0, 0.002, -hw + thirdW], [TABLE_LENGTH, 0.002, -hw + thirdW], 'rgba(248, 250, 252, 0.22)', 1, [4, 4]);
+
+        // Projected zone labels near our endline
+        const lblL = cam.project(TABLE_LENGTH - 0.18, 0.004,  hw - thirdW * 0.5);
+        const lblM = cam.project(TABLE_LENGTH - 0.18, 0.004,  0);
+        const lblR = cam.project(TABLE_LENGTH - 0.18, 0.004, -hw + thirdW * 0.5);
+        ctx.font = '700 11px sans-serif';
+        ctx.textAlign = 'center';
+        if (lblL) {
+          ctx.fillStyle = isLeft ? '#6ee7b7' : '#7dd3fc';
+          ctx.fillText(isLeft ? '正手區 (FH)' : '反手區 (BH)', lblL.x, lblL.y);
+        }
+        if (lblM) {
+          ctx.fillStyle = 'rgba(241, 245, 249, 0.78)';
+          ctx.fillText('中路', lblM.x, lblM.y);
+        }
+        if (lblR) {
+          ctx.fillStyle = isLeft ? '#7dd3fc' : '#6ee7b7';
+          ctx.fillText(isLeft ? '反手區 (BH)' : '正手區 (FH)', lblR.x, lblR.y);
+        }
+      }
+
+      // White Table Boundary Lines & Centerline
+      drawPoly3D(ctx, cam, [
+        [0, 0.002, hw], [0, 0.002, -hw], [TABLE_LENGTH, 0.002, -hw], [TABLE_LENGTH, 0.002, hw]
+      ], null, '#f8fafc', 2.2);
+      drawLine3D(ctx, cam, [0, 0.002, 0], [TABLE_LENGTH, 0.002, 0], 'rgba(248, 250, 252, 0.42)', 1.2);
+
+      // Opponent serve motion indicator far across the table
+      if (simData.isServe) {
+        const oppP1 = cam.project(-0.08, 0.28, simData.startZ + (simData.hasSide ? simData.sideSign * 0.18 : 0));
+        const oppP2 = cam.project(-0.08, 0.28, simData.startZ - (simData.hasSide ? simData.sideSign * 0.18 : 0));
+        if (oppP1 && oppP2 && simData.hasSide) {
+          drawArrow2D(ctx, oppP1.x, oppP1.y, oppP2.x, oppP2.y, '#fbbf24', 2.4, 7);
+        }
+      }
+
+      // Opponent Target Reticle (behind net)
+      if (!hideSpoilers && !simData.isError) {
+        const rt = simData.retTargetPoint;
+        drawRing3D(ctx, cam, rt.x, 0.004, rt.z, 0.13, 'rgba(251, 146, 60, 0.24)', '#fb923c', 1.8, [4, 3]);
+        const tp = cam.project(rt.x, 0.02, rt.z);
+        if (tp) {
+          drawBadgeClamped(ctx, tp.x, tp.y - 18, '目標落點', 'rgba(67, 20, 7, 0.86)', '#fdba74', '#fb923c', W, H);
+        }
+      }
+
+      const { frame, idx } = getFrameAtTime(state.currentTime);
+      const inEnd = Math.min(idx, simData.impactIndex);
+
+      // === FAR HALF (BEHIND NET: x <= NET_X) ===
+      if (inEnd > 0) {
+        drawTrail3DSplit(ctx, cam, simData.frames, 0, inEnd, 'far', 'rgba(56, 189, 248, 0.28)', 1.5, true);
+        drawTrail3DSplit(ctx, cam, simData.frames, 0, inEnd, 'far', '#38bdf8', 2.8, false);
+      }
+      if (!hideSpoilers && idx > simData.impactIndex) {
+        const retCol = simData.isError ? '#fb7185' : '#fb923c';
+        drawTrail3DSplit(ctx, cam, simData.frames, simData.impactIndex, idx, 'far', simData.isError ? 'rgba(251,113,133,0.25)' : 'rgba(251,146,60,0.28)', 1.5, true);
+        drawTrail3DSplit(ctx, cam, simData.frames, simData.impactIndex, idx, 'far', retCol, 2.8, false);
+      }
+      if (frame.x < NET_X) {
+        drawBehindBall3D(ctx, cam, frame, idx, hideSpoilers);
+      }
+
+      // === 3D NET AT x = NET_X ===
+      const netZExt = hw + 0.14;
+      drawPoly3D(ctx, cam, [
+        [NET_X, 0, netZExt], [NET_X, 0, -netZExt],
+        [NET_X, NET_HEIGHT, -netZExt], [NET_X, NET_HEIGHT, netZExt]
+      ], 'rgba(15, 23, 42, 0.42)', 'rgba(226, 232, 240, 0.45)', 1.2);
+      // Horizontal & vertical mesh lines
+      for (let i = 1; i <= 3; i++) {
+        const ny = (NET_HEIGHT * i) / 4;
+        drawLine3D(ctx, cam, [NET_X, ny, netZExt], [NET_X, ny, -netZExt], 'rgba(226, 232, 240, 0.18)', 0.9);
+      }
+      for (let z = -hw; z <= hw + 0.01; z += TABLE_WIDTH / 10) {
+        drawLine3D(ctx, cam, [NET_X, 0, z], [NET_X, NET_HEIGHT, z], 'rgba(226, 232, 240, 0.18)', 0.9);
+      }
+      // Crisp white top net tape & net posts
+      drawLine3D(ctx, cam, [NET_X, NET_HEIGHT, netZExt], [NET_X, NET_HEIGHT, -netZExt], '#f8fafc', 3.0);
+      drawLine3D(ctx, cam, [NET_X, -0.02, netZExt], [NET_X, NET_HEIGHT + 0.015, netZExt], '#cbd5e1', 3.2);
+      drawLine3D(ctx, cam, [NET_X, -0.02, -netZExt], [NET_X, NET_HEIGHT + 0.015, -netZExt], '#cbd5e1', 3.2);
+
+      // === NEAR HALF (IN FRONT OF NET: x >= NET_X) ===
+      // First bounce ring on our half
+      if (idx >= simData.rightBounceIndex) {
+        const rb = simData.rightBouncePoint;
+        drawRing3D(ctx, cam, rb.x, 0.004, rb.z, 0.055, 'rgba(56, 189, 248, 0.25)', '#38bdf8', 1.6);
+      }
+
+      // Ghost unreturned trajectory & second bounce ring
+      if (!hideSpoilers && state.showGhost && simData.ghostFrames.length > 1) {
+        drawTrail3DSplit(ctx, cam, simData.ghostFrames, 0, simData.ghostFrames.length - 1, 'near', 'rgba(251, 191, 36, 0.72)', 2.0, false, [6, 4]);
+        if ((simData.isShort || simData.isHalf) && simData.secondBouncePoint) {
+          const sb = simData.secondBouncePoint;
+          drawRing3D(ctx, cam, sb.x, 0.004, sb.z, 0.052, 'rgba(251, 191, 36, 0.26)', '#fbbf24', 1.6);
+        }
+      }
+
+      if (inEnd > 0) {
+        drawTrail3DSplit(ctx, cam, simData.frames, 0, inEnd, 'near', 'rgba(56, 189, 248, 0.32)', 1.7, true);
+        drawTrail3DSplit(ctx, cam, simData.frames, 0, inEnd, 'near', '#38bdf8', 3.2, false);
+      }
+      if (!hideSpoilers && idx > simData.impactIndex) {
+        const retCol = simData.isError ? '#fb7185' : '#fb923c';
+        drawTrail3DSplit(ctx, cam, simData.frames, simData.impactIndex, idx, 'near', simData.isError ? 'rgba(251,113,133,0.28)' : 'rgba(251,146,60,0.32)', 1.7, true);
+        drawTrail3DSplit(ctx, cam, simData.frames, simData.impactIndex, idx, 'near', retCol, 3.2, false);
+      }
+
+      // Depth order between near ball and 3D paddle (whichever is further from camera draws first)
+      const ballNear = frame.x >= NET_X;
+      if (hideSpoilers) {
+        if (ballNear) drawBehindBall3D(ctx, cam, frame, idx, hideSpoilers);
+        const impP = cam.project(simData.impactPoint.x, simData.impactPoint.y + 0.10, simData.impactPoint.z);
+        if (impP) {
+          drawBadgeClamped(ctx, impP.x, impP.y - 16, '❓ 觀察來球拐向與深淺', '#78350f', '#fde68a', '#f59e0b', W, H);
+        }
+      } else {
+        const paddleBehindBall = (simData.impactPoint.x + 0.045) > frame.x;
+        if (paddleBehindBall) {
+          if (ballNear) drawBehindBall3D(ctx, cam, frame, idx, hideSpoilers);
+          drawBehindPaddle3D(ctx, cam, state.currentTime);
+        } else {
+          drawBehindPaddle3D(ctx, cam, state.currentTime);
+          if (ballNear) drawBehindBall3D(ctx, cam, frame, idx, hideSpoilers);
+        }
+      }
+
+      // Subtle HUD pill showing perspective & handedness orientation
+      ctx.font = '700 11px sans-serif';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.strokeStyle = 'rgba(55, 74, 105, 0.7)';
+      ctx.lineWidth = 1;
+      const hudText = `${isLeft ? '左手視角（左＝正手・右＝反手）' : '右手視角（左＝反手・右＝正手）'}｜雙擊重設鏡頭`;
+      const hudW = ctx.measureText(hudText).width + 18;
+      ctx.beginPath();
+      ctx.roundRect(10, 10, hudW, 24, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#cbd5e1';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(hudText, 19, 22.5);
+
+      ctx.restore();
+    }
+
     function drawBadgeClamped(ctx, x, y, text, bg, textColor, borderColor, W, H) {
       ctx.save();
       ctx.font = '700 11px sans-serif';
@@ -3807,6 +4458,26 @@
       });
     }
 
+    function syncBehindCamUI() {
+      const cam = state.behindCam;
+      const elDist = document.getElementById('rngBehindDist');
+      const elLat = document.getElementById('rngBehindLat');
+      const elHeight = document.getElementById('rngBehindHeight');
+      if (elDist) elDist.value = cam.dist.toFixed(2);
+      if (elLat) elLat.value = cam.latX.toFixed(2);
+      if (elHeight) elHeight.value = cam.height.toFixed(2);
+
+      document.getElementById('valBehindDist').textContent = `${cam.dist.toFixed(2)}m`;
+      const absLat = Math.abs(cam.latX);
+      document.getElementById('valBehindLat').textContent =
+        absLat < 0.03 ? '中路' : `${cam.latX < 0 ? '偏左' : '偏右'}${absLat.toFixed(2)}m`;
+      document.getElementById('valBehindHeight').textContent = `${cam.height.toFixed(2)}m`;
+
+      document.getElementById('btnBehindPresetStd').className = `mini-btn${cam.preset === 'std' ? ' active' : ''}`;
+      document.getElementById('btnBehindPresetLow').className = `mini-btn${cam.preset === 'low' ? ' active' : ''}`;
+      document.getElementById('btnBehindPresetNear').className = `mini-btn${cam.preset === 'near' ? ' active' : ''}`;
+    }
+
     function updateToggleStyles() {
       const isFastLong = state.ballType === 'fastlong';
       const hasSide = isSidespinBall(state.ballType);
@@ -3817,11 +4488,16 @@
       document.getElementById('btnAppQuiz').className = `seg-btn${state.appMode === 'quiz' ? ' active-amber' : ''}`;
       document.getElementById('btnHandLeft').className = `seg-btn${isLeft ? ' active-emerald' : ''}`;
       document.getElementById('btnHandRight').className = `seg-btn${!isLeft ? ' active-emerald' : ''}`;
+      document.getElementById('btnLayoutTriple').className = `seg-btn${state.stageLayout === 'triple' ? ' active' : ''}`;
+      document.getElementById('btnLayoutBehind').className = `seg-btn${state.stageLayout === 'behind' ? ' active' : ''}`;
       document.getElementById('btnLayoutSplit').className = `seg-btn${state.stageLayout === 'split' ? ' active' : ''}`;
-      document.getElementById('btnLayoutTop').className = `seg-btn${state.stageLayout === 'topfocus' ? ' active' : ''}`;
 
       const stageGrid = document.getElementById('stageGrid');
-      stageGrid.className = `stage-grid ${state.stageLayout === 'topfocus' ? 'layout-topfocus' : 'layout-split'}`;
+      const layoutClass = state.stageLayout === 'behind'
+        ? 'layout-behind'
+        : (state.stageLayout === 'split' ? 'layout-split' : 'layout-triple');
+      stageGrid.className = `stage-grid ${layoutClass}`;
+      syncBehindCamUI();
 
       // Show/Hide study vs quiz cards
       document.getElementById('studyControlsCard').classList.toggle('hidden', state.appMode !== 'study');
@@ -3982,8 +4658,7 @@
       updateToggleStyles();
       updateCoachingPanel();
       updateScrubberUI();
-      drawSideView();
-      drawTopDownView();
+      drawAllViews();
     }
 
     /*************************************************************************
@@ -4227,15 +4902,114 @@
       rebuildAndReset();
     });
 
-    document.getElementById('btnLayoutSplit').addEventListener('click', () => {
-      state.stageLayout = 'split';
+    function setStageLayout(layout) {
+      state.stageLayout = layout;
       updateToggleStyles();
-      requestAnimationFrame(() => { resizeCanvases(); drawSideView(); drawTopDownView(); });
+      requestAnimationFrame(() => {
+        resizeCanvases();
+        drawAllViews();
+      });
+    }
+    document.getElementById('btnLayoutTriple').addEventListener('click', () => setStageLayout('triple'));
+    document.getElementById('btnLayoutBehind').addEventListener('click', () => setStageLayout('behind'));
+    document.getElementById('btnLayoutSplit').addEventListener('click', () => setStageLayout('split'));
+
+    // Behind-Player 3D Camera Controls (Sliders, Presets, Mouse/Touch Drag Pan, Wheel & Pinch Zoom)
+    function setBehindCam(dist, latX, height, preset = 'custom') {
+      state.behindCam.dist = Math.max(0.55, Math.min(3.60, dist));
+      state.behindCam.latX = Math.max(-1.20, Math.min(1.20, latX));
+      state.behindCam.height = Math.max(0.12, Math.min(1.55, height));
+      state.behindCam.preset = preset;
+      syncBehindCamUI();
+      drawBehindView();
+    }
+
+    document.getElementById('btnBehindPresetStd').addEventListener('click', () => setBehindCam(1.65, 0.0, 0.62, 'std'));
+    document.getElementById('btnBehindPresetLow').addEventListener('click', () => setBehindCam(1.50, 0.0, 0.24, 'low'));
+    document.getElementById('btnBehindPresetNear').addEventListener('click', () => setBehindCam(0.90, 0.0, 0.44, 'near'));
+    document.getElementById('btnBehindReset').addEventListener('click', () => setBehindCam(1.65, 0.0, 0.62, 'std'));
+
+    document.getElementById('rngBehindDist').addEventListener('input', (e) => {
+      setBehindCam(parseFloat(e.target.value), state.behindCam.latX, state.behindCam.height, 'custom');
     });
-    document.getElementById('btnLayoutTop').addEventListener('click', () => {
-      state.stageLayout = 'topfocus';
-      updateToggleStyles();
-      requestAnimationFrame(() => { resizeCanvases(); drawSideView(); drawTopDownView(); });
+    document.getElementById('rngBehindLat').addEventListener('input', (e) => {
+      setBehindCam(state.behindCam.dist, parseFloat(e.target.value), state.behindCam.height, 'custom');
+    });
+    document.getElementById('rngBehindHeight').addEventListener('input', (e) => {
+      setBehindCam(state.behindCam.dist, state.behindCam.latX, parseFloat(e.target.value), 'custom');
+    });
+
+    const behindCanvasBox = document.getElementById('behindCanvasBox');
+    const activePointers = new Map();
+    let dragStart = null;
+    let pinchStartDist = null;
+    let pinchStartCamDist = null;
+
+    behindCanvasBox.addEventListener('pointerdown', (e) => {
+      behindCanvasBox.setPointerCapture(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 1) {
+        behindCanvasBox.classList.add('dragging');
+        dragStart = {
+          x: e.clientX,
+          y: e.clientY,
+          latX: state.behindCam.latX,
+          height: state.behindCam.height
+        };
+      } else if (activePointers.size === 2) {
+        dragStart = null;
+        const pts = Array.from(activePointers.values());
+        pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        pinchStartCamDist = state.behindCam.dist;
+      }
+    });
+
+    behindCanvasBox.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (activePointers.size === 2 && pinchStartDist) {
+        const pts = Array.from(activePointers.values());
+        const currDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        const delta = (pinchStartDist - currDist) * 0.006;
+        setBehindCam(pinchStartCamDist + delta, state.behindCam.latX, state.behindCam.height, 'custom');
+      } else if (activePointers.size === 1 && dragStart) {
+        const dx = e.clientX - dragStart.x;
+        const dy = e.clientY - dragStart.y;
+        const panScale = 0.0032 * (0.6 + state.behindCam.dist * 0.35);
+        // Grab-and-drag panning: drag right pulls scene right (camera moves left -> latX decreases)
+        // drag down pulls scene down (camera moves up -> height increases)
+        setBehindCam(
+          state.behindCam.dist,
+          dragStart.latX - dx * panScale,
+          dragStart.height + dy * panScale,
+          'custom'
+        );
+      }
+    });
+
+    function releaseBehindPointer(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) {
+        pinchStartDist = null;
+        pinchStartCamDist = null;
+      }
+      if (activePointers.size === 0) {
+        dragStart = null;
+        behindCanvasBox.classList.remove('dragging');
+      }
+    }
+    behindCanvasBox.addEventListener('pointerup', releaseBehindPointer);
+    behindCanvasBox.addEventListener('pointercancel', releaseBehindPointer);
+
+    behindCanvasBox.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const zoomStep = e.deltaY * 0.0018;
+      setBehindCam(state.behindCam.dist + zoomStep, state.behindCam.latX, state.behindCam.height, 'custom');
+    }, { passive: false });
+
+    behindCanvasBox.addEventListener('dblclick', () => {
+      setBehindCam(1.65, 0.0, 0.62, 'std');
     });
 
     document.getElementById('btnLengthShort').addEventListener('click', () => {
@@ -4291,6 +5065,7 @@
       b.classList.toggle('active', state.showCourtZones);
       b.textContent = state.showCourtZones ? '分區：開' : '分區：關';
       drawTopDownView();
+      drawBehindView();
     });
 
     document.getElementById('btnPlayPause').addEventListener('click', () => {
@@ -4312,8 +5087,7 @@
       state.hasPausedAtImpact = true;
       updateToggleStyles();
       updateScrubberUI();
-      drawSideView();
-      drawTopDownView();
+      drawAllViews();
     });
 
     document.querySelectorAll('.speed-btn').forEach(btn => {
@@ -4333,13 +5107,12 @@
       state.hasPausedAtImpact = state.currentTime >= simData.impactTime;
       updateToggleStyles();
       updateScrubberUI();
-      drawSideView();
-      drawTopDownView();
+      drawAllViews();
     });
     scrubber.addEventListener('change', () => { state.isScrubbing = false; });
 
-    document.getElementById('chkGhost').addEventListener('change', (e) => { state.showGhost = e.target.checked; drawSideView(); });
-    document.getElementById('chkAnnotations').addEventListener('change', (e) => { state.showAnnotations = e.target.checked; drawSideView(); drawTopDownView(); });
+    document.getElementById('chkGhost').addEventListener('change', (e) => { state.showGhost = e.target.checked; drawSideView(); drawBehindView(); });
+    document.getElementById('chkAnnotations').addEventListener('change', (e) => { state.showAnnotations = e.target.checked; drawAllViews(); });
     document.getElementById('chkAutoPause').addEventListener('change', (e) => { state.autoPauseImpact = e.target.checked; });
 
     // Quiz bindings
@@ -4381,8 +5154,7 @@
 
     window.addEventListener('resize', () => {
       resizeCanvases();
-      drawSideView();
-      drawTopDownView();
+      drawAllViews();
     });
 
     let lastTs = null;
@@ -4419,8 +5191,7 @@
           }
         }
         updateScrubberUI();
-        drawSideView();
-        drawTopDownView();
+        drawAllViews();
       }
 
       requestAnimationFrame(animate);
