@@ -2589,10 +2589,24 @@
       const e = 0.84;
       p.y = BALL_RADIUS_M;
       p.vy = Math.abs(p.vy) * e;
-      const spinKickX = 0.018 * p.omega;
-      p.vx = p.vx * 0.90 + spinKickX;
+
+      // Apply topspin/backspin acceleration or braking strictly along the ball's
+      // actual horizontal travel vector (vx, vz) so diagonal balls never kink without sidespin.
+      const horizSpeed = Math.hypot(p.vx, p.vz);
+      if (horizSpeed > 1e-4) {
+        const ux = p.vx / horizSpeed;
+        const uz = p.vz / horizSpeed;
+        const dirSign = p.vx >= 0 ? 1 : -1;
+        const spinKickAlong = 0.018 * (dirSign * p.omega);
+        const newHorizSpeed = Math.max(0.25, horizSpeed * 0.90 + spinKickAlong);
+        p.vx = ux * newHorizSpeed;
+        p.vz = uz * newHorizSpeed;
+        // Only true sidespin imparts a lateral deflection on bounce
+        if (Math.abs(p.sideOmega) > 1e-3) {
+          p.vz += 0.008 * p.sideOmega;
+        }
+      }
       p.omega = p.omega * 0.72 + (p.vx * 1.2);
-      p.vz = p.vz * 0.92 + 0.008 * p.sideOmega;
     }
 
     function solveArcToTarget(start, targetX, targetZ, flightTime, omega, sideOmega) {
@@ -2665,7 +2679,8 @@
       if (isServe) {
         const start = { x: -0.05, y: 0.34, z: startZ };
         const leftBounceX = isShort ? 0.72 : (isHalf ? 0.56 : 0.44);
-        const leftBounceZ = startZ * 0.75 + targetBounceZ * 0.25;
+        const leftFrac = (leftBounceX - start.x) / (targetBounceX - start.x);
+        const leftBounceZ = startZ + (targetBounceZ - startZ) * leftFrac - (hasSide ? sideSign * 0.05 : 0);
         const tToLeft = isShort ? 0.22 : (ballType === 'fastlong' ? 0.14 : 0.18);
         const tLeftToRight = isShort ? 0.46 : (isHalf ? 0.45 : (ballType === 'fastlong' ? 0.30 : 0.44));
 
@@ -2717,18 +2732,26 @@
 
       applyTableBounce(p);
 
-      // Shape post-bounce forward speed accurately for short / half / long
+      // Shape post-bounce forward speed accurately for short / half / long,
+      // scaling vz proportionally so diagonal balls keep their exact travel direction
       const airTime2 = Math.max((2 * p.vy) / GRAVITY, 0.24);
+      const oldVx = p.vx;
+      let targetVx = p.vx;
       if (isShort) {
         const maxVx = (2.52 - p.x) / airTime2;
-        if (p.vx > maxVx) p.vx = maxVx * 0.92;
-        if (p.vx < 0.72) p.vx = 0.72;
+        if (targetVx > maxVx) targetVx = maxVx * 0.92;
+        if (targetVx < 0.72) targetVx = 0.72;
       } else if (isHalf) {
         // Aim second bounce right around endline (2.74 ± 0.06m)
-        p.vx = (2.76 - p.x) / airTime2;
+        targetVx = (2.76 - p.x) / airTime2;
       } else {
         const minVx = (3.14 - p.x) / airTime2;
-        if (p.vx < minVx) p.vx = minVx * 1.05;
+        if (targetVx < minVx) targetVx = minVx * 1.05;
+      }
+      if (Math.abs(oldVx) > 1e-4 && targetVx !== oldVx) {
+        const scaleRatio = targetVx / oldVx;
+        p.vx = targetVx;
+        p.vz *= scaleRatio;
       }
 
       const rightBounceIndex = incomingFrames.length;
