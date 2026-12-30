@@ -1,0 +1,2561 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>乒乓球 6 大球種 × 回擊技術 互動側視圖＋俯視圖物理動畫</title>
+  <style>
+    :root {
+      --bg-950: #020617;
+      --bg-900: #0f172a;
+      --bg-850: #151f32;
+      --bg-800: #1e293b;
+      --border: #293548;
+      --border-strong: #3b4b63;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --text-muted: #64748b;
+      --sky: #38bdf8;
+      --sky-bg: rgba(56, 189, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-bg: rgba(16, 185, 129, 0.16);
+      --rose: #fb7185;
+      --rose-bg: rgba(244, 63, 94, 0.16);
+      --amber: #fbbf24;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+      --indigo: #818cf8;
+      --indigo-bg: rgba(99, 102, 241, 0.18);
+      --orange: #fb923c;
+      --radius-xl: 16px;
+      --radius-lg: 12px;
+      --radius-md: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Segoe UI", sans-serif;
+      background-color: var(--bg-950);
+      color: var(--text-main);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 12px 14px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    @media (min-width: 640px) {
+      .app-container {
+        padding: 16px 20px 28px;
+      }
+    }
+
+    .card {
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    @media (min-width: 640px) {
+      .card {
+        padding: 16px;
+      }
+    }
+
+    /* 1. Top Stage Header */
+    .stage-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--sky-bg);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .title-main {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+    }
+
+    @media (min-width: 640px) {
+      .title-main {
+        font-size: 18px;
+      }
+    }
+
+    .title-sub {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .stage-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg-950);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-main);
+    }
+
+    .seg-btn.active {
+      background: var(--sky);
+      color: var(--bg-950);
+      box-shadow: 0 2px 8px rgba(56, 189, 248, 0.35);
+    }
+
+    .status-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-800);
+      color: var(--sky);
+    }
+
+    .status-pill.impact {
+      background: rgba(251, 146, 60, 0.2);
+      border-color: rgba(251, 146, 60, 0.55);
+      color: #fdba74;
+    }
+
+    .status-pill.error {
+      background: var(--rose-bg);
+      border-color: rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+    }
+
+    .status-pill.success {
+      background: var(--emerald-bg);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #6ee7b7;
+    }
+
+    /* Canvas Stage */
+    .canvas-stage {
+      position: relative;
+      width: 100%;
+      height: 340px;
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-950);
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.6);
+    }
+
+    @media (min-width: 640px) {
+      .canvas-stage {
+        height: 430px;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .canvas-stage {
+        height: 480px;
+      }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Embedded Top-Left Top-Down Mini-View */
+    .topdown-card {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      width: 245px;
+      background: rgba(2, 6, 23, 0.92);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(71, 85, 105, 0.9);
+      border-radius: 12px;
+      padding: 8px 10px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.62);
+      pointer-events: auto;
+      z-index: 10;
+      transition: width 0.2s ease, padding 0.2s ease;
+    }
+
+    @media (min-width: 640px) {
+      .topdown-card {
+        width: 315px;
+        padding: 9px 11px;
+      }
+    }
+
+    .topdown-card.expanded {
+      width: min(520px, calc(100% - 20px));
+    }
+
+    .topdown-card.collapsed {
+      width: auto;
+      padding: 7px 10px;
+    }
+
+    .topdown-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .topdown-card.collapsed .topdown-header {
+      margin-bottom: 0;
+    }
+
+    .topdown-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .topdown-ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .td-mini-btn {
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-800);
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .td-mini-btn:hover {
+      background: #273549;
+      color: #ffffff;
+    }
+
+    .td-mini-btn.active {
+      background: var(--sky-bg);
+      border-color: var(--sky);
+      color: #7dd3fc;
+    }
+
+    .topdown-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--bg-800);
+      color: var(--emerald);
+      border: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    .topdown-badge.warn {
+      background: var(--amber-bg);
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .topdown-badge.err {
+      background: var(--rose-bg);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.45);
+    }
+
+    .topdown-body {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .topdown-card.collapsed .topdown-body {
+      display: none;
+    }
+
+    .topdown-canvas-wrap {
+      width: 100%;
+      height: 112px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #020617;
+      transition: height 0.2s ease;
+    }
+
+    @media (min-width: 640px) {
+      .topdown-canvas-wrap {
+        height: 138px;
+      }
+    }
+
+    .topdown-card.expanded .topdown-canvas-wrap {
+      height: 220px;
+    }
+
+    .topdown-tags {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .td-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(30, 41, 59, 0.9);
+      color: #cbd5e1;
+      border: 1px solid rgba(71, 85, 105, 0.6);
+    }
+
+    .td-tag.curve { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
+    .td-tag.drift { color: #f472b6; border-color: rgba(244, 114, 182, 0.4); }
+    .td-tag.fix   { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
+
+    .td-vector-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(41, 53, 72, 0.85);
+      font-size: 10px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .chk-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .chk-label input {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--sky);
+      cursor: pointer;
+    }
+
+    /* 2. Controls Panel */
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .ball-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    @media (min-width: 640px) {
+      .ball-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .ball-grid {
+        grid-template-columns: repeat(6, 1fr);
+      }
+    }
+
+    .ball-btn {
+      font-family: inherit;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.65);
+      color: #cbd5e1;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ball-btn:hover {
+      border-color: #64748b;
+      background: rgba(30, 41, 59, 0.7);
+    }
+
+    .ball-btn.active {
+      background: var(--sky-bg);
+      border-color: var(--sky);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.15);
+    }
+
+    .ball-btn-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .ball-name {
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .ball-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--bg-900);
+      color: var(--sky);
+      border: 1px solid var(--border-strong);
+    }
+
+    .ball-sub {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    /* Sidespin Direction Bar */
+    .sidespin-bar {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: rgba(2, 6, 23, 0.68);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sidespin-bar.disabled {
+      opacity: 0.48;
+    }
+
+    .sidespin-btns {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      width: 100%;
+    }
+
+    @media (min-width: 768px) {
+      .sidespin-btns {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (min-width: 768px) {
+      .toggle-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .toggle-box {
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+    }
+
+    .toggle-box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .lock-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--amber-bg);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .pair-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .opt-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-900);
+      color: var(--text-sub);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      color: var(--text-main);
+      border-color: #64748b;
+    }
+
+    .opt-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .opt-btn.active-sky {
+      background: var(--sky-bg);
+      border-color: var(--sky);
+      color: #bae6fd;
+    }
+
+    .opt-btn.active-indigo {
+      background: var(--indigo-bg);
+      border-color: var(--indigo);
+      color: #c7d2fe;
+    }
+
+    .opt-btn.active-emerald {
+      background: var(--emerald-bg);
+      border-color: var(--emerald);
+      color: #a7f3d0;
+    }
+
+    .opt-btn.active-rose {
+      background: var(--rose-bg);
+      border-color: var(--rose);
+      color: #fecdd3;
+    }
+
+    .opt-btn.active-amber {
+      background: var(--amber-bg);
+      border-color: var(--amber);
+      color: #fde68a;
+    }
+
+    /* 3. Coaching & Physics Panel */
+    .coach-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .coach-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .coach-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--sky-bg);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .coach-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 768px) {
+      .coach-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .info-card {
+      background: rgba(2, 6, 23, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .info-kicker {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+
+    .kicker-cyan { color: var(--sky); }
+    .kicker-orange { color: var(--orange); }
+    .kicker-emerald { color: var(--emerald); }
+    .kicker-rose { color: var(--rose); }
+
+    .info-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .info-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg-800);
+      border: 1px solid var(--border-strong);
+      color: #e2e8f0;
+    }
+
+    .info-desc {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- 1. TOP FULL-WIDTH ANIMATION STAGE -->
+    <section class="card">
+      <div class="stage-header">
+        <div class="title-group">
+          <div class="title-icon">🏓</div>
+          <div>
+            <h1 class="title-main">乒乓球 6 大球種 × 回擊技術 側視圖＋俯視圖物理動畫</h1>
+            <p class="title-sub">右側端線外保留 1.86m 寬闊擊球空間，同步校正俯視側旋拐向、吃轉彈飛與拍面法線修正角</p>
+          </div>
+        </div>
+
+        <div class="stage-actions">
+          <div class="seg-group">
+            <button id="btnCamOverview" class="seg-btn active">🔭 全景視角</button>
+            <button id="btnCamCloseup" class="seg-btn">🔍 擊球特寫</button>
+          </div>
+          <div id="liveStatusPill" class="status-pill">準備就緒</div>
+        </div>
+      </div>
+
+      <!-- Full-Width Side-View Canvas + Embedded Top-Left Top-Down Mini-View -->
+      <div class="canvas-stage">
+        <canvas id="sideCanvas"></canvas>
+
+        <!-- Embedded Top-Down Mini-View fixed at TOP-LEFT -->
+        <div id="topdownCard" class="topdown-card">
+          <div class="topdown-header">
+            <span class="topdown-title">◎ 俯視側拐與三力分解</span>
+            <div class="topdown-ctrl-group">
+              <span id="topViewYawBadge" class="topdown-badge">拍面 |（0°）</span>
+              <button id="btnTopZoom" class="td-mini-btn" title="切換標準／放大檢視">放大</button>
+              <button id="btnTopCollapse" class="td-mini-btn" title="收合／展開俯視窗">收合</button>
+            </div>
+          </div>
+          <div class="topdown-body">
+            <div class="topdown-canvas-wrap">
+              <canvas id="topCanvas"></canvas>
+            </div>
+            <div id="topViewTags" class="topdown-tags"></div>
+            <div class="td-vector-legend">
+              <span><span style="color:#ffffff;">白＝正向彈力</span>｜<span style="color:#f472b6;">粉＝旋轉摩擦力</span>｜<span style="color:#fb923c;">橘＝合力出球</span></span>
+              <button id="btnToggleVectors" class="td-mini-btn active">向量：開</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Legend fixed at TOP-RIGHT -->
+        <div class="stage-legend">
+          <span style="color:#38bdf8;">● 藍線：來球</span>
+          <span style="color:#fbbf24;">┄ 黃虛線：未接球二跳</span>
+          <span style="color:#fb923c;">● 橘線：正確回擊</span>
+          <span style="color:#fb7185;">● 紅線：吃轉失誤</span>
+        </div>
+      </div>
+
+      <!-- Playback & Slow-Motion Bar -->
+      <div class="playback-bar">
+        <div class="playback-top">
+          <div class="btn-row">
+            <button id="btnPlayPause" class="btn btn-primary">⏸ 暫停</button>
+            <button id="btnReplay" class="btn">↺ 重播</button>
+          </div>
+          <div class="btn-row">
+            <span class="speed-label">慢動作倍速：</span>
+            <button data-speed="0.15" class="speed-btn">0.15x</button>
+            <button data-speed="0.3" class="speed-btn active">0.3x</button>
+            <button data-speed="0.5" class="speed-btn">0.5x</button>
+            <button data-speed="1.0" class="speed-btn">1.0x</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="scrubber-wrap">
+            <input id="timelineScrubber" type="range" min="0" max="1000" value="0" class="scrubber" />
+            <div id="scrubberImpactMarker" class="impact-marker" style="left:50%;" title="觸球瞬間"></div>
+          </div>
+          <div class="scrubber-meta">
+            <span>0%（出手）</span>
+            <span id="scrubberTimeLabel" class="scrubber-time">0.00s / 0.00s（可拖曳逐格檢視）</span>
+            <span>100%（回擊落點）</span>
+          </div>
+        </div>
+
+        <div class="checkbox-row">
+          <label class="chk-label">
+            <input id="chkAutoPause" type="checkbox" checked />
+            <span>觸球瞬間自動停頓 0.8 秒</span>
+          </label>
+          <label class="chk-label">
+            <input id="chkGhost" type="checkbox" checked />
+            <span>顯示未接球二跳虛線</span>
+          </label>
+          <label class="chk-label">
+            <input id="chkAnnotations" type="checkbox" checked />
+            <span>顯示旋轉方向、量角器與揮拍箭頭</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. INTERACTIVE CONTROLS PANEL -->
+    <section class="card">
+      <div class="section-label">1. 選擇球種（6 大實戰球性）</div>
+      <div id="ballTypeButtons" class="ball-grid"></div>
+
+      <!-- Sidespin Direction Switcher (active for sidetop / sideback) -->
+      <div id="sidespinBar" class="sidespin-bar disabled">
+        <div style="display:flex; align-items:center; justify-content:space-between; width:100%; gap:8px;">
+          <span class="section-label" style="margin:0;">側旋方向切換（選擇「側上旋」或「側下旋」時啟用，對應左上俯視圖）</span>
+          <span id="sidespinHintBadge" class="lock-badge">目前球種無側旋</span>
+        </div>
+        <div class="sidespin-btns">
+          <button id="btnSideCW" class="opt-btn" disabled>俯視順時針 ↻（空中下拐 → 吃轉朝↖ → 拍面 \ 朝↙）</button>
+          <button id="btnSideCCW" class="opt-btn" disabled>俯視逆時針 ↺（空中上拐 → 吃轉朝↙ → 拍面 / 朝↖）</button>
+        </div>
+      </div>
+
+      <!-- Secondary Toggles -->
+      <div class="toggle-grid">
+        <div class="toggle-box">
+          <div class="toggle-box-head">
+            <span class="section-label" style="margin:0;">2. 長短球設定</span>
+            <span id="lengthLockBadge" class="lock-badge hidden">急長球鎖定為長球</span>
+          </div>
+          <div class="pair-btns">
+            <button id="btnLengthLong" class="opt-btn active-sky">長球（一跳出台）</button>
+            <button id="btnLengthShort" class="opt-btn">短球（二跳不出台）</button>
+          </div>
+        </div>
+
+        <div class="toggle-box">
+          <div class="toggle-box-head">
+            <span class="section-label" style="margin:0;">3. 來球模式（左側是否落地）</span>
+          </div>
+          <div class="pair-btns">
+            <button id="btnModeServe" class="opt-btn">發球模式（左檯先彈）</button>
+            <button id="btnModeRally" class="opt-btn active-indigo">對打模式（直接過網）</button>
+          </div>
+        </div>
+
+        <div class="toggle-box">
+          <div class="toggle-box-head">
+            <span class="section-label" style="margin:0;">4. 回擊對照模式</span>
+          </div>
+          <div class="pair-btns">
+            <button id="btnReturnCorrect" class="opt-btn active-emerald">✅ 正確回擊</button>
+            <button id="btnReturnError" class="opt-btn">❌ 吃轉失誤示範</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. DYNAMIC PHYSICS & COACHING EXPLANATION PANEL -->
+    <section class="card">
+      <div class="coach-head">
+        <h2 id="coachTitle" class="coach-title">上旋球 × 長球（正確回擊）</h2>
+        <span id="coachSpinBadge" class="coach-badge">側視 ↻ 順時針上旋｜俯視無側旋</span>
+      </div>
+
+      <div class="coach-grid">
+        <div class="info-card">
+          <div class="info-kicker kicker-cyan">旋轉方向與落地彈跳特性</div>
+          <div id="infoIncomingTitle" class="info-title">前衝加速、弧線下壓</div>
+          <p id="infoIncomingDesc" class="info-desc"></p>
+        </div>
+
+        <div class="info-card">
+          <div class="info-kicker kicker-orange">正確拍面角度與回擊動作</div>
+          <div id="infoTechTitle" class="info-title">前傾壓拍快帶／反拉</div>
+          <div id="infoTechMeta" class="info-chips"></div>
+          <p id="infoTechDesc" class="info-desc"></p>
+        </div>
+
+        <div class="info-card">
+          <div id="infoPrincipleHeader" class="info-kicker kicker-emerald">關鍵修正口訣與常見吃轉原因</div>
+          <div id="infoPrincipleTitle" class="info-title">上旋壓拍、主動迎前</div>
+          <p id="infoPrincipleDesc" class="info-desc"></p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. ITTF CONSTANTS & APPLICATION STATE
+     *************************************************************************/
+    const TABLE_LENGTH = 2.74;   // meters (x: 0 to 2.74)
+    const NET_X = 1.37;          // meters (exact midpoint)
+    const NET_HEIGHT = 0.1525;   // meters
+    const TABLE_WIDTH = 1.525;   // meters (z: -0.7625 to +0.7625, +z is downward on top-down canvas)
+    const BALL_RADIUS_M = 0.02;  // 40mm ball
+    const GRAVITY = 9.81;        // m/s^2
+    const DT = 1 / 240;          // 240Hz deterministic physics step
+
+    const BALL_TYPES = [
+      { id: 'topspin',  name: '上旋球',     sub: 'Topspin',        badge: '側視 ↻' },
+      { id: 'backspin', name: '下旋球',     sub: 'Backspin',       badge: '側視 ↺' },
+      { id: 'nospin',   name: '不轉球',     sub: 'No-Spin',        badge: '無旋轉 ○' },
+      { id: 'sidetop',  name: '側上旋球',   sub: 'Sidespin-Top',   badge: '↻ ＋ 側旋' },
+      { id: 'sideback', name: '側下旋球',   sub: 'Sidespin-Back',  badge: '↺ ＋ 側旋' },
+      { id: 'fastlong', name: '急長球/奔球', sub: 'Fast Long Ball', badge: '⚡ 低平長球' }
+    ];
+
+    const state = {
+      ballType: 'sidetop',
+      sidespinDir: 'cw',       // 'cw' (俯視順時針 ↻, 空中下拐 +Y, 拍面 \ 朝↙) | 'ccw' (俯視逆時針 ↺, 空中上拐 -Y, 拍面 / 朝↖)
+      length: 'long',          // 'long' | 'short'
+      playMode: 'serve',       // 'serve' | 'rally'
+      returnMode: 'correct',   // 'correct' | 'error'
+      cameraMode: 'overview',  // 'overview' | 'closeup'
+      isPlaying: true,
+      speed: 0.3,
+      showGhost: true,
+      showAnnotations: true,
+      autoPauseImpact: true,
+      showTopVectors: true,
+      topViewExpanded: false,
+      topViewCollapsed: false,
+      currentTime: 0,
+      impactPauseRemaining: 0,
+      hasPausedAtImpact: false,
+      isScrubbing: false
+    };
+
+    let simData = null;
+
+    function isSidespinBall(ballType) {
+      return ballType === 'sidetop' || ballType === 'sideback';
+    }
+
+    /*************************************************************************
+     * 2. COACHING & PHYSICS METADATA
+     *************************************************************************/
+    function getScenarioMeta(ballType, length, returnMode, sidespinDir) {
+      const isShort = length === 'short';
+      const isErr = returnMode === 'error';
+      const isCW = sidespinDir === 'cw';
+
+      const sideText = isCW
+        ? {
+            spinLabel: '俯視順時針 ↻',
+            airCurve: '空中往畫面下方（+Y）彎曲',
+            driftDir: '左上方（↖）',
+            paddleShape: '\\（左上靠網、右下靠後）',
+            normalDir: '左下方（↙）',
+            yawStr: '側修 -16°（拍面 \\ 朝↙）'
+          }
+        : {
+            spinLabel: '俯視逆時針 ↺',
+            airCurve: '空中往畫面上方（-Y）彎曲',
+            driftDir: '左下方（↙）',
+            paddleShape: '/（左下靠網、右上靠後）',
+            normalDir: '左上方（↖）',
+            yawStr: '側修 +16°（拍面 / 朝↖）'
+          };
+
+      const db = {
+        topspin: {
+          spinBadge: '側視 ↻ 順時針上旋｜俯視無側旋（直線）',
+          incomingTitle: '前衝加速、弧線急速下壓',
+          incomingDesc: '由左向右飛時呈順時針旋轉，馬格努斯效應使球在空中下墜，落地後摩擦力向前推，產生明顯的前衝加速與較高彈跳。',
+          correct: isShort ? {
+            techTitle: '檯內壓拍快挑／推撥',
+            shortAction: '壓拍快挑',
+            timing: '上升期',
+            angleText: '前傾壓拍 ~62°',
+            swingText: '向前微上快挑',
+            techDesc: '上步插腳進入檯內，趁球剛彈起（上升期）拍面略前傾壓住球的中上部，手腕俐落向前快挑進攻。',
+            principleTitle: '上旋壓拍、搶上升期',
+            principleDesc: '順時針上旋碰拍時，球前緣往下轉，反作用力把球往上帶。拍面前傾能抵消上彈力道，把球壓回檯面。'
+          } : {
+            techTitle: '前傾壓拍快帶／反拉',
+            shortAction: '前傾壓拍快帶',
+            timing: '高點期',
+            angleText: '前傾壓拍 ~55°',
+            swingText: '迎前包球前揮',
+            techDesc: '保持揮拍空間，拍面前傾壓住來球中上部，在球到達高點期時主動迎前摩擦或借力快帶回擊。',
+            principleTitle: '主動迎前、壓住弧線',
+            principleDesc: '面對強上旋最忌拍面過立或只輕碰。壓拍約 55° 並主動向前摩擦，既能中和來球上旋，又能反拉出強弧線。'
+          },
+          error: {
+            techTitle: '失誤：拍面過立／被動輕碰',
+            shortAction: '拍面未壓 → 飛出底線',
+            timing: '被動輕碰',
+            angleText: '拍面過立 ~92°',
+            swingText: '無迎前壓拍',
+            techDesc: '拍面垂直甚至微仰，只把球拍停在球路上輕碰，沒有向前下壓或主動摩擦。',
+            principleTitle: '吃轉原因：向上切線反作用力導致飛出界',
+            principleDesc: '來球順時針旋轉在接觸膠皮瞬間產生向上的摩擦力，拍面沒壓住就會讓球直接飛出對方底線。'
+          }
+        },
+        backspin: {
+          spinBadge: '側視 ↺ 逆時針下旋｜俯視無側旋（直線）',
+          incomingTitle: '回煞減速、弧線低平不易出台',
+          incomingDesc: '由左向右飛時呈逆時針旋轉，空中略帶浮力，但落地瞬間與桌面反向摩擦產生強烈「回煞」，球速驟減。',
+          correct: isShort ? {
+            techTitle: '後仰亮拍擺短',
+            shortAction: '後仰亮拍擺短',
+            timing: '上升期',
+            angleText: '後仰亮拍 ~132°',
+            swingText: '前下方輕切控短',
+            techDesc: '迅速上步靠近球網，拍面後仰亮開，在球剛彈起的上升期輕柔接觸球的中下部，順勢減力擺短。',
+            principleTitle: '下旋亮拍、抓上升期',
+            principleDesc: '逆時針下旋碰拍會往下掉。在上升期亮拍托切球底，可借球剛起跳的彈力穩穩過網並控在對方網前。'
+          } : {
+            techTitle: '降低重心向上摩擦拉弧圈',
+            shortAction: '由下往上拉弧圈',
+            timing: '下降前期',
+            angleText: '微前傾 ~76°（大幅上提）',
+            swingText: '由下往上陡峭摩擦',
+            techDesc: '站穩讓出空間、重心與引拍同步下沉，由下往上大幅度揮拍摩擦球體，製造強烈上旋過網。',
+            principleTitle: '以轉破轉、向上造弧線',
+            principleDesc: '長下旋球直接平推極易下網，必須靠「由下往上的垂直摩擦分力」抵消下墜力，把下旋反轉為上旋弧圈。'
+          },
+          error: {
+            techTitle: '失誤：拍面過壓／向前平推',
+            shortAction: '未向上摩擦 → 直接下網',
+            timing: '未向上提拉',
+            angleText: '拍面過壓 ~68°',
+            swingText: '平推無向上摩擦',
+            techDesc: '誤判旋轉而用平推或壓拍方式回擊，既沒有亮拍托球，也沒有由下往上的提拉動作。',
+            principleTitle: '吃轉原因：向下切線反作用力導致下網',
+            principleDesc: '逆時針下旋的前緣向上轉動，撞到膠皮後會產生強烈的向下摩擦力，球會立刻往下墜落撞網。'
+          }
+        },
+        nospin: {
+          spinBadge: '側視 ○ 無旋轉｜俯視無側旋（直線）',
+          incomingTitle: '中性彈跳、無加速也無回煞',
+          incomingDesc: '球體幾乎不轉，實戰常伴隨假下旋動作欺騙對手。碰拍後既不上竄也不下沉，完全忠實反映你的拍面角度。',
+          correct: isShort ? {
+            techTitle: '立拍快挑／減力托短',
+            shortAction: '立拍快挑／托短',
+            timing: '高點期',
+            angleText: '立拍 ~86°',
+            swingText: '向前平推微托',
+            techDesc: '拍面比接下旋球更立起，看準高點直接向前上方輕托控短或果斷快挑，切忌當成下旋球大角度亮拍搓球。',
+            principleTitle: '識破假下旋、立拍果斷出手',
+            principleDesc: '不轉球沒有下墜力，拍面立起來直接給向前力量就能輕鬆回擊，是最容易化被動為主動的機會球。'
+          } : {
+            techTitle: '立拍撞擊推撥／快攻',
+            shortAction: '立拍向前撞擊',
+            timing: '高點期',
+            angleText: '立拍微傾 ~84°',
+            swingText: '向前撞擊＋微摩擦',
+            techDesc: '拍面接近垂直，直接向前上方撞擊並帶一點摩擦，打出速度快、落點刁鑽的快攻或推撥球。',
+            principleTitle: '向前發力、切忌過度上提',
+            principleDesc: '不轉球若當成強下旋大幅向上提拉，球會直接飛出底線；保持拍面立起向前發力，上台率最高。'
+          },
+          error: {
+            techTitle: '失誤：誤當下旋、亮拍用力搓',
+            shortAction: '亮拍亂搓 → 冒高出界',
+            timing: '上升期亮拍',
+            angleText: '過度亮拍 ~138°',
+            swingText: '向前下方大搓',
+            techDesc: '被對手假動作欺騙，以為是強下旋而過度後仰亮拍去搓球。',
+            principleTitle: '失誤原因：無下旋抵消亮拍角度而冒高',
+            principleDesc: '因為來球沒有向下的旋轉抵消亮拍角度，球會順著後仰的拍面筆直彈向高空，變成對手的扣殺好球。'
+          }
+        },
+        sidetop: {
+          spinBadge: `側視 ↻ 順時針上旋｜${sideText.spinLabel}`,
+          incomingTitle: `前衝加速 ＋ ${sideText.airCurve}`,
+          incomingDesc: `結合上旋與${sideText.spinLabel}。球在空中受馬格努斯效應影響${sideText.airCurve}；撞到中立拍面 | 時會往上且往${sideText.driftDir}彈飛。`,
+          correct: isShort ? {
+            techTitle: `前傾壓拍 ＋ 拍面 ${sideText.paddleShape} 快挑`,
+            shortAction: `壓拍側修快挑`,
+            timing: '上升期',
+            angleText: `壓拍 ~64°｜${sideText.yawStr}`,
+            swingText: '壓拍斜向迎前快挑',
+            techDesc: `垂直面微前傾壓住上旋，水平面（左上俯視圖）將紅色擊球面法線朝向${sideText.normalDir}，主動快挑或擰拉破旋轉。`,
+            principleTitle: `口訣：空中往哪拐，拍面就朝哪修正`,
+            principleDesc: `球在空中${sideText.airCurve}，碰拍卻會往反側${sideText.driftDir}吃轉彈飛；因此拍面法線必須朝${sideText.normalDir}修正，才能穩穩打回對方檯面中央。`
+          } : {
+            techTitle: `前傾壓住 ＋ 拍面 ${sideText.paddleShape} 快撕`,
+            shortAction: `前傾側修快撕`,
+            timing: '高點期',
+            angleText: `壓拍 ~56°｜${sideText.yawStr}`,
+            swingText: '迎前包球側修快撕',
+            techDesc: `垂直面壓拍防出界，水平面將拍面調整為 ${sideText.paddleShape}（法線朝${sideText.normalDir}），順勢往前上方主動摩擦快撕。`,
+            principleTitle: `壓拍抗上竄、側修抗${sideText.driftDir}側彈`,
+            principleDesc: `複合旋轉最忌諱伸拍輕碰。同時壓住拍面並往${sideText.normalDir}修正瞄準，用主動摩擦中和側上旋。`
+          },
+          error: {
+            techTitle: '失誤：中立拍面 | 未壓拍也未側修',
+            shortAction: `未側修 → 往${sideText.driftDir}飛出界`,
+            timing: '被動伸拍輕碰',
+            angleText: '立拍 ~90°｜中立 |（0°）',
+            swingText: '靜止輕碰',
+            techDesc: '拍面正對球檯中央直直伸過去輕碰（俯視呈中立 |），既沒有壓拍也沒有修正側向角度。',
+            principleTitle: `吃轉後果：往側上方（${sideText.driftDir}）彈飛出界`,
+            principleDesc: `上旋把球往上帶、${sideText.spinLabel}的前緣摩擦力把球往${sideText.driftDir}推（見左上俯視圖紅線），兩者疊加直接飛出側邊界。`
+          }
+        },
+        sideback: {
+          spinBadge: `側視 ↺ 逆時針下旋｜${sideText.spinLabel}`,
+          incomingTitle: `回煞減速 ＋ ${sideText.airCurve}`,
+          incomingDesc: `實戰最常見的側下旋發球！球在空中${sideText.airCurve}且落地減速；撞到中立拍面 | 時會往下掉並往${sideText.driftDir}彈飛。`,
+          correct: isShort ? {
+            techTitle: `後仰亮拍 ＋ 拍面 ${sideText.paddleShape} 擺短`,
+            shortAction: `亮拍側修擺短`,
+            timing: '上升期',
+            angleText: `亮拍 ~130°｜${sideText.yawStr}`,
+            swingText: '側向輕切控短',
+            techDesc: `上步插腳，垂直面後仰亮開抵抗下墜，水平面（左上俯視圖）將拍面擺成 ${sideText.paddleShape}（法線朝${sideText.normalDir}）輕柔擺短。`,
+            principleTitle: `亮拍防下網、法線朝${sideText.normalDir}防側飛`,
+            principleDesc: `接側下旋短球要同時修正兩個維度：垂直面亮拍托住下旋，水平面順著空中拐向朝${sideText.normalDir}修正側旋。`
+          } : {
+            techTitle: `重心下沉 ＋ 拍面 ${sideText.paddleShape} 提拉弧圈`,
+            shortAction: `側修提拉弧圈`,
+            timing: '下降前期',
+            angleText: `提拉 ~78°｜${sideText.yawStr}`,
+            swingText: '由下往上側向提拉',
+            techDesc: `引拍下沉，水平面將擊球面法線朝向${sideText.normalDir}抵消${sideText.driftDir}吃轉，由下往上主動摩擦拉出高質量弧圈球。`,
+            principleTitle: `提拉破下旋、瞄準修側拐`,
+            principleDesc: `只要向上摩擦夠充分且瞄準點往${sideText.normalDir}修正，就能把棘手的側下旋長球直接轉化為進攻機會。`
+          },
+          error: {
+            techTitle: '失誤：中立拍面 | 過壓且未側修',
+            shortAction: `未提拉未側修 → 往${sideText.driftDir}下網`,
+            timing: '平推輕碰',
+            angleText: '過壓 ~72°｜中立 |（0°）',
+            swingText: '直線平推',
+            techDesc: '沒有亮拍或向上提拉，俯視拍面也保持中立 | 未做側向修正，直接直線輕碰來球。',
+            principleTitle: `吃轉後果：往側下方（${sideText.driftDir}）墜落撞網`,
+            principleDesc: `下旋把球往下拉、${sideText.spinLabel}把球往${sideText.driftDir}推（見左上俯視圖紅線），球還沒過網就斜著掉向網底或側邊界。`
+          }
+        },
+        fastlong: {
+          spinBadge: '側視 ⚡ 高速低平＋微上旋｜俯視無側旋',
+          incomingTitle: '球速極快、逼近底線、壓迫反應時間',
+          incomingDesc: '偷襲底線的急長球（奔球），弧線低平、第一跳逼近端線，主打壓縮對手反應時間而非極端旋轉，本質固定為長球。',
+          correct: {
+            techTitle: '縮小動作迎前快擋／快撥',
+            shortAction: '縮小動作迎前快擋',
+            timing: '上升後期／高點期',
+            angleText: '前傾壓拍 ~65°',
+            swingText: '短促迎前快擋',
+            techDesc: '切忌大動作拉手！腳步微退或側身讓位，縮小揮拍幅度，拍面前傾迎前借對方球速快擋回落點。',
+            principleTitle: '以小博大、借力打力',
+            principleDesc: '急長球本身動能極大，不需要自己發大力。只要引拍短促、拍面穩定前傾，輕輕迎前就能打出高品質快球。'
+          },
+          error: {
+            techTitle: '失誤：大動作拉手、被球頂住',
+            shortAction: '大拉手被頂拍 → 彈飛出界',
+            timing: '反應不及被頂拍',
+            angleText: '倉促翻拍 ~105°',
+            swingText: '大拉手來不及收拍',
+            techDesc: '看到長球下意識大幅度向後引拍準備發大力，結果球已經衝到身前把球拍頂住。',
+            principleTitle: '失誤原因：頂拍失控彈飛出界',
+            principleDesc: '急長球飛行時間極短，大動作拉手會錯過最佳擊球點，倉促碰球只會讓球失控飛出底線。'
+          }
+        }
+      };
+
+      const entry = db[ballType];
+      const modeData = isErr ? entry.error : entry.correct;
+      return {
+        spinBadge: entry.spinBadge,
+        incomingTitle: entry.incomingTitle,
+        incomingDesc: entry.incomingDesc,
+        ...modeData
+      };
+    }
+
+    /*************************************************************************
+     * 3. DETERMINISTIC 3D PHYSICS ENGINE & SHOOTING SOLVER
+     *************************************************************************/
+    function stepPhysics(p, dt) {
+      const drag = 0.08;
+      const speed = Math.hypot(p.vx, p.vy, p.vz);
+      let ax = -drag * p.vx * speed * 0.15;
+      let ay = -GRAVITY - drag * p.vy * speed * 0.15;
+      let az = -drag * p.vz * speed * 0.15;
+
+      // Vertical Magnus: vx>0 & omega>0 (CW topspin) -> ay < 0 (dips down)
+      const kMagnusY = 0.0028;
+      ay += -kMagnusY * p.vx * p.omega;
+
+      // Lateral Magnus (Top-down canvas: +X right, +Z down):
+      // sideOmega > 0 (CW ↻) & vx > 0 -> az > 0 (curves downward +Y on top-down canvas)
+      // sideOmega < 0 (CCW ↺) & vx > 0 -> az < 0 (curves upward -Y on top-down canvas)
+      const kMagnusZ = 0.0044;
+      az += kMagnusZ * p.vx * p.sideOmega;
+
+      p.vx += ax * dt;
+      p.vy += ay * dt;
+      p.vz += az * dt;
+
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+      p.theta += p.omega * dt;
+      p.sideTheta += p.sideOmega * dt;
+    }
+
+    function applyTableBounce(p) {
+      const e = 0.84;
+      p.y = BALL_RADIUS_M;
+      p.vy = Math.abs(p.vy) * e;
+      const spinKickX = 0.018 * p.omega;
+      p.vx = p.vx * 0.90 + spinKickX;
+      p.omega = p.omega * 0.72 + (p.vx * 1.2);
+      // Slight lateral continuation
+      p.vz = p.vz * 0.92 + 0.008 * p.sideOmega;
+    }
+
+    function solveArcToTarget(start, targetX, targetZ, flightTime, omega, sideOmega) {
+      let vx = (targetX - start.x) / flightTime;
+      let vy = (0.5 * GRAVITY * flightTime * flightTime - (start.y - BALL_RADIUS_M)) / flightTime;
+      let vz = (targetZ - start.z) / flightTime;
+
+      for (let iter = 0; iter < 14; iter++) {
+        const p = { x: start.x, y: start.y, z: start.z, vx, vy, vz, omega, sideOmega, theta: 0, sideTheta: 0 };
+        const steps = Math.round(flightTime / DT);
+        for (let i = 0; i < steps; i++) {
+          stepPhysics(p, DT);
+        }
+        vx += ((targetX - p.x) / flightTime) * 0.85;
+        vy += ((BALL_RADIUS_M - p.y) / flightTime) * 0.85;
+        vz += ((targetZ - p.z) / flightTime) * 0.85;
+      }
+      return { vx, vy, vz };
+    }
+
+    function buildSimulation() {
+      const { ballType, sidespinDir, length, playMode, returnMode } = state;
+      const isShort = length === 'short';
+      const isServe = playMode === 'serve';
+      const isError = returnMode === 'error';
+      const hasSide = isSidespinBall(ballType);
+      const sideSign = sidespinDir === 'cw' ? 1 : -1; // +1 = CW ↻, -1 = CCW ↺
+
+      let inOmega = 0;
+      let inSideOmega = 0;
+      if (ballType === 'topspin')  { inOmega = isShort ? 36 : 56; }
+      if (ballType === 'backspin') { inOmega = isShort ? -52 : -58; }
+      if (ballType === 'nospin')   { inOmega = 1.0; }
+      if (ballType === 'sidetop')  { inOmega = isShort ? 34 : 50; inSideOmega = sideSign * 54; }
+      if (ballType === 'sideback') { inOmega = isShort ? -46 : -52; inSideOmega = sideSign * 54; }
+      if (ballType === 'fastlong') { inOmega = 24; }
+
+      const targetBounceX = isShort
+        ? (ballType === 'backspin' || ballType === 'sideback' ? 1.78 : 1.74)
+        : (ballType === 'fastlong' ? 2.58 : 2.46);
+      // Curve clearly toward +Z (down) for CW, or -Z (up) for CCW
+      const targetBounceZ = hasSide ? sideSign * 0.28 : 0.0;
+      const startZ = hasSide ? -sideSign * 0.16 : 0.0;
+
+      const incomingFrames = [];
+      let p;
+      let t = 0;
+
+      if (isServe) {
+        const start = { x: -0.05, y: 0.34, z: startZ };
+        const leftBounceX = isShort ? 0.72 : 0.44;
+        const leftBounceZ = startZ * 0.65;
+        const tToLeft = isShort ? 0.22 : (ballType === 'fastlong' ? 0.14 : 0.18);
+        const tLeftToRight = isShort ? 0.46 : (ballType === 'fastlong' ? 0.30 : 0.44);
+
+        const postLeftVel = solveArcToTarget(
+          { x: leftBounceX, y: BALL_RADIUS_M, z: leftBounceZ },
+          targetBounceX, targetBounceZ, tLeftToRight, inOmega, inSideOmega
+        );
+        const preLeftVel = solveArcToTarget(start, leftBounceX, leftBounceZ, tToLeft, inOmega * 0.7, inSideOmega * 0.7);
+
+        p = { x: start.x, y: start.y, z: start.z, vx: preLeftVel.vx, vy: preLeftVel.vy, vz: preLeftVel.vz, omega: inOmega, sideOmega: inSideOmega, theta: 0, sideTheta: 0 };
+
+        const steps1 = Math.round(tToLeft / DT);
+        for (let i = 0; i < steps1; i++) {
+          incomingFrames.push({ t, ...p, phase: 'incoming' });
+          stepPhysics(p, DT);
+          t += DT;
+        }
+        p.y = BALL_RADIUS_M;
+        p.vx = postLeftVel.vx;
+        p.vy = postLeftVel.vy;
+        p.vz = postLeftVel.vz;
+        p.omega = inOmega;
+        p.sideOmega = inSideOmega;
+        incomingFrames.push({ t, ...p, phase: 'incoming', event: 'left_bounce' });
+
+        const steps2 = Math.round(tLeftToRight / DT);
+        for (let i = 0; i < steps2; i++) {
+          stepPhysics(p, DT);
+          t += DT;
+          incomingFrames.push({ t, ...p, phase: 'incoming' });
+        }
+      } else {
+        const start = {
+          x: -0.08,
+          y: ballType === 'fastlong' ? 0.24 : (isShort ? 0.26 : 0.30),
+          z: startZ
+        };
+        const tFlight = isShort ? 0.56 : (ballType === 'fastlong' ? 0.36 : 0.52);
+        const launchVel = solveArcToTarget(start, targetBounceX, targetBounceZ, tFlight, inOmega, inSideOmega);
+        p = { x: start.x, y: start.y, z: start.z, vx: launchVel.vx, vy: launchVel.vy, vz: launchVel.vz, omega: inOmega, sideOmega: inSideOmega, theta: 0, sideTheta: 0 };
+
+        const steps = Math.round(tFlight / DT);
+        for (let i = 0; i < steps; i++) {
+          incomingFrames.push({ t, ...p, phase: 'incoming' });
+          stepPhysics(p, DT);
+          t += DT;
+        }
+      }
+
+      applyTableBounce(p);
+
+      if (isShort) {
+        const airTime2 = (2 * p.vy) / GRAVITY;
+        const maxVx = (2.56 - p.x) / Math.max(airTime2, 0.25);
+        if (p.vx > maxVx) p.vx = maxVx * 0.92;
+        if (p.vx < 0.75) p.vx = 0.75;
+      } else {
+        const airTime2 = (2 * p.vy) / GRAVITY;
+        const minVx = (3.12 - p.x) / Math.max(airTime2, 0.22);
+        if (p.vx < minVx) p.vx = minVx * 1.05;
+      }
+
+      const rightBounceIndex = incomingFrames.length;
+      const rightBouncePoint = { x: p.x, y: p.y, z: p.z, t };
+      incomingFrames.push({ t, ...p, phase: 'incoming', event: 'right_bounce' });
+
+      // Ghost unreturned trajectory
+      const ghostFrames = [];
+      const gp = { ...p };
+      let gt = t;
+      let secondBouncePoint = null;
+      let endlineCrossPoint = null;
+      for (let i = 0; i < 240; i++) {
+        ghostFrames.push({ t: gt, ...gp });
+        const prevX = gp.x;
+        stepPhysics(gp, DT);
+        gt += DT;
+        if (!endlineCrossPoint && prevX <= TABLE_LENGTH && gp.x > TABLE_LENGTH) {
+          endlineCrossPoint = { x: TABLE_LENGTH, y: gp.y, z: gp.z, t: gt };
+        }
+        if (gp.y <= BALL_RADIUS_M) {
+          gp.y = BALL_RADIUS_M;
+          if (!secondBouncePoint) secondBouncePoint = { x: gp.x, y: gp.y, z: gp.z, t: gt };
+          ghostFrames.push({ t: gt, ...gp });
+          break;
+        }
+        if (gp.x > 4.45 || gp.y < -0.5) break;
+      }
+
+      // Exact contact timing
+      const airTimePostBounce = (2 * p.vy) / GRAVITY;
+      let dtToHit;
+      if (isShort) {
+        dtToHit = Math.min(airTimePostBounce * 0.36, 0.14);
+      } else {
+        dtToHit = (ballType === 'backspin' || ballType === 'sideback')
+          ? Math.min(airTimePostBounce * 0.62, 0.28)
+          : Math.min(airTimePostBounce * 0.50, 0.22);
+      }
+      if (isError && ballType === 'fastlong') {
+        dtToHit = Math.min(airTimePostBounce * 0.52, 0.20);
+      }
+
+      const stepsToHit = Math.max(8, Math.round(dtToHit / DT));
+      for (let i = 0; i < stepsToHit; i++) {
+        stepPhysics(p, DT);
+        t += DT;
+        incomingFrames.push({ t, ...p, phase: 'incoming' });
+      }
+
+      const impactTime = t;
+      const impactIndex = incomingFrames.length - 1;
+      const impactPoint = { x: p.x, y: p.y, z: p.z };
+
+      // Paddle side tilt & top-down yaw (STRICT PHYSICS):
+      // In top-down canvas (+X right, +Y down), vertical paddle '|' has red hitting face on left (-X).
+      // CW sidespin (sideSign = +1, curves down +Y, spins out up-left -X,-Y):
+      //   Correct paddle must be '\' with normal pointing down-left (↙) => paddleYawDeg = -22 deg!
+      // CCW sidespin (sideSign = -1, curves up -Y, spins out down-left -X,+Y):
+      //   Correct paddle must be '/' with normal pointing up-left (↖) => paddleYawDeg = +22 deg!
+      let paddleAngleDeg = 90;
+      let paddleYawDeg = 0;
+      let swingVec = { dx: -1, dy: 0.2 };
+      let swingSpan = 0.24;
+      let outOmega = 0;
+      let outSideOmega = 0;
+
+      if (!isError) {
+        if (ballType === 'topspin') {
+          paddleAngleDeg = isShort ? 62 : 55;
+          swingVec = isShort ? { dx: -0.9, dy: 0.35 } : { dx: -0.95, dy: 0.24 };
+          swingSpan = isShort ? 0.16 : 0.26;
+          outOmega = -50;
+        } else if (ballType === 'backspin') {
+          paddleAngleDeg = isShort ? 132 : 76;
+          swingVec = isShort ? { dx: -0.85, dy: -0.35 } : { dx: -0.52, dy: 0.96 };
+          swingSpan = isShort ? 0.16 : 0.30;
+          outOmega = isShort ? 38 : -58;
+        } else if (ballType === 'nospin') {
+          paddleAngleDeg = isShort ? 86 : 84;
+          swingVec = isShort ? { dx: -0.92, dy: 0.28 } : { dx: -0.96, dy: 0.22 };
+          swingSpan = isShort ? 0.16 : 0.25;
+          outOmega = -32;
+        } else if (ballType === 'sidetop') {
+          paddleAngleDeg = isShort ? 64 : 56;
+          paddleYawDeg = -16 * sideSign;
+          swingVec = isShort ? { dx: -0.9, dy: 0.32 } : { dx: -0.95, dy: 0.25 };
+          swingSpan = isShort ? 0.16 : 0.26;
+          outOmega = -48;
+          outSideOmega = 0; // Active forward-brushing neutralizes incoming sidespin
+        } else if (ballType === 'sideback') {
+          paddleAngleDeg = isShort ? 130 : 78;
+          paddleYawDeg = -16 * sideSign;
+          swingVec = isShort ? { dx: -0.85, dy: -0.32 } : { dx: -0.55, dy: 0.94 };
+          swingSpan = isShort ? 0.16 : 0.30;
+          outOmega = isShort ? 34 : -54;
+          outSideOmega = 0; // Active forward-brushing neutralizes incoming sidespin
+        } else if (ballType === 'fastlong') {
+          paddleAngleDeg = 65;
+          swingVec = { dx: -0.78, dy: 0.14 };
+          swingSpan = 0.13;
+          outOmega = -30;
+        }
+      } else {
+        // Error mode: neutral vertical '|' paddle in top-down view (paddleYawDeg = 0)
+        paddleYawDeg = 0;
+        if (ballType === 'topspin') {
+          paddleAngleDeg = 92; swingVec = { dx: -0.2, dy: 0.05 }; swingSpan = 0.12; outOmega = -15;
+        } else if (ballType === 'backspin') {
+          paddleAngleDeg = 68; swingVec = { dx: -0.7, dy: 0.0 }; swingSpan = 0.18; outOmega = 25;
+        } else if (ballType === 'nospin') {
+          paddleAngleDeg = 138; swingVec = { dx: -0.7, dy: -0.35 }; swingSpan = 0.20; outOmega = 10;
+        } else if (ballType === 'sidetop') {
+          paddleAngleDeg = 90; swingVec = { dx: -0.2, dy: 0.05 }; swingSpan = 0.12; outOmega = -12; outSideOmega = sideSign * 22;
+        } else if (ballType === 'sideback') {
+          paddleAngleDeg = 72; swingVec = { dx: -0.6, dy: 0.0 }; swingSpan = 0.18; outOmega = 22; outSideOmega = sideSign * 22;
+        } else if (ballType === 'fastlong') {
+          paddleAngleDeg = 105; swingVec = { dx: 0.35, dy: 0.15 }; swingSpan = 0.26; outOmega = -10;
+        }
+      }
+
+      const returnFrames = [];
+      let rp = { ...p, omega: outOmega, sideOmega: outSideOmega };
+
+      if (!isError) {
+        const retTargetX = isShort
+          ? (ballType === 'backspin' || ballType === 'sideback' ? 0.96 : 0.68)
+          : (ballType === 'fastlong' ? 0.42 : 0.55);
+        const retTargetZ = 0.0;
+        const retFlightTime = isShort
+          ? (ballType === 'backspin' || ballType === 'sideback' ? 0.48 : 0.44)
+          : (ballType === 'fastlong' ? 0.36 : 0.46);
+
+        const retVel = solveArcToTarget(impactPoint, retTargetX, retTargetZ, retFlightTime, outOmega, outSideOmega);
+        rp.vx = retVel.vx; rp.vy = retVel.vy; rp.vz = retVel.vz;
+
+        const retSteps = Math.round(retFlightTime / DT);
+        for (let i = 0; i < retSteps; i++) {
+          stepPhysics(rp, DT);
+          t += DT;
+          returnFrames.push({ t, ...rp, phase: 'return' });
+        }
+        applyTableBounce(rp);
+        returnFrames.push({ t, ...rp, phase: 'return', event: 'return_bounce' });
+        for (let i = 0; i < 65; i++) {
+          stepPhysics(rp, DT);
+          t += DT;
+          returnFrames.push({ t, ...rp, phase: 'return' });
+          if (rp.x < -0.35 || rp.y < -0.35) break;
+        }
+      } else {
+        // Error return:
+        // CW sidespin (sideSign=+1): front edge moves down -> friction pushes ball UP-LEFT (-X, -Z) => vz < 0!
+        // CCW sidespin (sideSign=-1): front edge moves up -> friction pushes ball DOWN-LEFT (-X, +Z) => vz > 0!
+        if (ballType === 'topspin')      { rp.vx = -3.8; rp.vy = 2.65; rp.vz = 0; }
+        else if (ballType === 'backspin'){ rp.vx = -2.2; rp.vy = -0.35; rp.vz = 0; }
+        else if (ballType === 'nospin')  { rp.vx = -1.65; rp.vy = 3.55; rp.vz = 0; }
+        else if (ballType === 'sidetop') { rp.vx = -3.0; rp.vy = 2.25; rp.vz = -sideSign * 2.55; }
+        else if (ballType === 'sideback'){ rp.vx = -2.1; rp.vy = -0.15; rp.vz = -sideSign * 2.25; }
+        else if (ballType === 'fastlong'){ rp.vx = -3.9; rp.vy = 2.8; rp.vz = 0.2; }
+
+        let hitNet = false;
+        for (let i = 0; i < 150; i++) {
+          const prevX = rp.x;
+          stepPhysics(rp, DT);
+          t += DT;
+
+          if (!hitNet && prevX >= NET_X && rp.x <= NET_X && rp.y <= NET_HEIGHT + BALL_RADIUS_M && Math.abs(rp.z) <= TABLE_WIDTH / 2 + 0.15) {
+            hitNet = true;
+            rp.x = NET_X + BALL_RADIUS_M;
+            rp.vx = Math.abs(rp.vx) * 0.22;
+            rp.vy = -0.4;
+            returnFrames.push({ t, ...rp, phase: 'return', event: 'hit_net' });
+            continue;
+          }
+          if (rp.y <= BALL_RADIUS_M && rp.x >= 0 && rp.x <= TABLE_LENGTH && Math.abs(rp.z) <= TABLE_WIDTH / 2) {
+            applyTableBounce(rp);
+          }
+          returnFrames.push({ t, ...rp, phase: 'return' });
+          if (rp.x < -0.45 || rp.x > 4.65 || rp.y < -0.35 || Math.abs(rp.z) > 1.45) break;
+        }
+      }
+
+      const frames = [...incomingFrames, ...returnFrames];
+      const totalTime = frames[frames.length - 1].t;
+
+      return {
+        frames,
+        ghostFrames,
+        impactIndex,
+        impactTime,
+        impactPoint,
+        rightBounceIndex,
+        rightBouncePoint,
+        secondBouncePoint,
+        endlineCrossPoint,
+        totalTime,
+        paddleAngleDeg,
+        paddleYawDeg,
+        swingVec,
+        swingSpan,
+        inOmega,
+        inSideOmega,
+        outOmega,
+        hasSide,
+        sideSign,
+        isShort,
+        isServe,
+        isError
+      };
+    }
+
+    /*************************************************************************
+     * 4. SIDE-VIEW & TOP-DOWN CANVAS RENDERERS
+     *************************************************************************/
+    const sideCanvas = document.getElementById('sideCanvas');
+    const sideCtx = sideCanvas.getContext('2d');
+    const topCanvas = document.getElementById('topCanvas');
+    const topCtx = topCanvas.getContext('2d');
+
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+      [sideCanvas, topCanvas].forEach(c => {
+        const rect = c.getBoundingClientRect();
+        c.width = Math.max(1, Math.floor(rect.width * dpr));
+        c.height = Math.max(1, Math.floor(rect.height * dpr));
+      });
+    }
+
+    function getFrameAtTime(t) {
+      if (!simData || simData.frames.length === 0) return null;
+      const frames = simData.frames;
+      const idx = Math.min(frames.length - 1, Math.max(0, Math.floor(t / DT)));
+      return { frame: frames[idx], idx };
+    }
+
+    function drawSideView() {
+      if (!simData) return;
+      const dpr = window.devicePixelRatio || 1;
+      const W = sideCanvas.width / dpr;
+      const H = sideCanvas.height / dpr;
+      const ctx = sideCtx;
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Dark tech-sport background
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+      bgGrad.addColorStop(0, '#020617');
+      bgGrad.addColorStop(0.76, '#0f172a');
+      bgGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // World-to-Canvas Projection
+      let scale, originX, tableScreenY;
+      if (state.cameraMode === 'overview') {
+        const worldMinX = -0.35;
+        const worldMaxX = 4.60;
+        const worldSpanX = worldMaxX - worldMinX;
+        scale = Math.min(W / worldSpanX, (H * 0.78) / 1.15);
+        originX = (W - worldSpanX * scale) * 0.5 - worldMinX * scale;
+        tableScreenY = H * 0.77;
+      } else {
+        const focusX = simData.impactPoint.x + 0.05;
+        const focusY = Math.max(0.18, simData.impactPoint.y);
+        const worldSpanX = 1.65;
+        scale = Math.min(W / worldSpanX, (H * 0.80) / 0.82);
+        originX = W * 0.52 - focusX * scale;
+        tableScreenY = Math.min(H * 0.88, H * 0.68 + focusY * scale * 0.45);
+      }
+
+      const toX = (x) => originX + x * scale;
+      const toY = (y) => tableScreenY - y * scale;
+
+      // Subtle right hitting zone band
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.035)';
+      ctx.fillRect(toX(TABLE_LENGTH), 0, toX(4.45) - toX(TABLE_LENGTH), tableScreenY + 40);
+
+      // Vertical endline reference
+      ctx.save();
+      ctx.setLineDash([4, 5]);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(toX(TABLE_LENGTH), 24);
+      ctx.lineTo(toX(TABLE_LENGTH), tableScreenY);
+      ctx.stroke();
+      ctx.restore();
+
+      // Floor line
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, tableScreenY + 0.32 * scale);
+      ctx.lineTo(W, tableScreenY + 0.32 * scale);
+      ctx.stroke();
+
+      // Table legs & apron
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.5;
+      const legY = tableScreenY + 10;
+      const legH = Math.max(0, H - legY);
+      [0.32, 2.42].forEach(lx => {
+        ctx.fillRect(toX(lx) - 6, legY, 12, legH);
+        ctx.strokeRect(toX(lx) - 6, legY, 12, legH);
+      });
+      ctx.fillStyle = '#172554';
+      ctx.fillRect(toX(0.08), tableScreenY + 7, (TABLE_LENGTH - 0.16) * scale, 10);
+
+      // ITTF Blue Table Top
+      const tGrad = ctx.createLinearGradient(toX(0), tableScreenY, toX(TABLE_LENGTH), tableScreenY);
+      tGrad.addColorStop(0, '#1d4ed8');
+      tGrad.addColorStop(0.5, '#2563eb');
+      tGrad.addColorStop(1, '#1d4ed8');
+      ctx.fillStyle = tGrad;
+      ctx.fillRect(toX(0), tableScreenY, TABLE_LENGTH * scale, 8);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(toX(0), tableScreenY, TABLE_LENGTH * scale, 2);
+
+      // Net
+      const netScreenX = toX(NET_X);
+      const netTopY = toY(NET_HEIGHT);
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.24)';
+      ctx.fillRect(netScreenX - 2, netTopY, 4, tableScreenY - netTopY);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(netScreenX, tableScreenY);
+      ctx.lineTo(netScreenX, netTopY);
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(netScreenX - 3, netTopY - 2, 6, 4);
+
+      // Zone labels
+      ctx.font = '700 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('對方檯面', toX(NET_X * 0.5), tableScreenY + 30);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText('我方檯面', toX(NET_X * 1.5), tableScreenY + 30);
+      ctx.fillStyle = '#fb923c';
+      ctx.fillText('長球出台擊球區（1.86m）', toX(TABLE_LENGTH + 0.85), tableScreenY + 30);
+
+      const { frame, idx } = getFrameAtTime(state.currentTime);
+
+      // 1. Ghost Unreturned Trajectory
+      if (state.showGhost && simData.ghostFrames.length > 1) {
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        simData.ghostFrames.forEach((gf, i) => {
+          const gx = toX(gf.x), gy = toY(gf.y);
+          if (i === 0) ctx.moveTo(gx, gy);
+          else ctx.lineTo(gx, gy);
+        });
+        ctx.stroke();
+        ctx.restore();
+
+        if (simData.isShort && simData.secondBouncePoint) {
+          const sb = simData.secondBouncePoint;
+          const sx = toX(sb.x), sy = toY(sb.y);
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          drawBadgeClamped(ctx, sx, sy - 22, '二跳不出台', '#78350f', '#fde68a', '#f59e0b', W, H);
+        } else if (!simData.isShort && simData.endlineCrossPoint) {
+          const ec = simData.endlineCrossPoint;
+          drawBadgeClamped(ctx, toX(ec.x + 0.25), toY(Math.max(ec.y, 0.14)) - 20, '一跳出台 →', '#78350f', '#fde68a', '#f59e0b', W, H);
+        }
+      }
+
+      // 2. Incoming Trail
+      const inEnd = Math.min(idx, simData.impactIndex);
+      if (inEnd > 0) {
+        ctx.save();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.shadowColor = 'rgba(56, 189, 248, 0.5)';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        for (let i = 0; i <= inEnd; i++) {
+          const f = simData.frames[i];
+          if (i === 0) ctx.moveTo(toX(f.x), toY(f.y));
+          else ctx.lineTo(toX(f.x), toY(f.y));
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3. Return Trail
+      if (idx > simData.impactIndex) {
+        ctx.save();
+        ctx.strokeStyle = simData.isError ? '#f43f5e' : '#fb923c';
+        ctx.lineWidth = 3;
+        ctx.shadowColor = simData.isError ? 'rgba(244, 63, 94, 0.5)' : 'rgba(251, 146, 60, 0.5)';
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        for (let i = simData.impactIndex; i <= idx; i++) {
+          const f = simData.frames[i];
+          if (i === simData.impactIndex) ctx.moveTo(toX(f.x), toY(f.y));
+          else ctx.lineTo(toX(f.x), toY(f.y));
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 4. Paddle Backswing Ghost + Swing Path + Live Paddle
+      drawSidePaddleSystem(ctx, toX, toY, state.currentTime);
+
+      // 5. Impact Ring
+      const dtImpact = state.currentTime - simData.impactTime;
+      if (dtImpact >= -0.02 && dtImpact <= 0.25) {
+        const alpha = Math.max(0, 1 - Math.abs(dtImpact) / 0.25);
+        const radius = 14 + Math.max(0, dtImpact) * 95;
+        ctx.save();
+        ctx.strokeStyle = simData.isError
+          ? `rgba(244, 63, 94, ${alpha})`
+          : `rgba(251, 146, 60, ${alpha})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(toX(simData.impactPoint.x), toY(simData.impactPoint.y), radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 6. Ball with Side-View Spin Arrow
+      const ballPixelR = state.cameraMode === 'closeup' ? 16 : 12;
+      drawBallWithSpin(ctx, toX(frame.x), toY(frame.y), ballPixelR, frame.theta, frame.omega, state.showAnnotations);
+
+      // 7. Protractor & Action Label
+      if (state.showAnnotations && (Math.abs(dtImpact) < 0.55 || state.cameraMode === 'closeup')) {
+        drawPaddleAnnotation(ctx, toX(simData.impactPoint.x), toY(simData.impactPoint.y), W, H);
+      }
+
+      ctx.restore();
+    }
+
+    function drawSinglePaddleBlade(ctx, sx, sy, rotRad, scaleFactor, alpha) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(sx, sy);
+      ctx.rotate(rotRad);
+      ctx.scale(scaleFactor, scaleFactor);
+
+      // Wood handle
+      ctx.fillStyle = '#b45309';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-4, 18, 8, 28, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      // Blade wood core
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(-3.5, -24, 7, 46);
+
+      // Red hitting rubber (left side facing incoming ball)
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-7.2, -24, 3.9, 46);
+
+      // Black back rubber
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(3.3, -24, 3.9, 46);
+
+      ctx.restore();
+    }
+
+    function drawSidePaddleSystem(ctx, toX, toY, t) {
+      const imp = simData.impactPoint;
+      const dt = t - simData.impactTime;
+      const span = simData.swingSpan;
+      const sv = simData.swingVec;
+      const rotRad = ((simData.paddleAngleDeg - 90) * Math.PI) / 180;
+      const pScale = state.cameraMode === 'closeup' ? 1.25 : 1.0;
+
+      const backX = imp.x + 0.05 - sv.dx * span * 0.72;
+      const backY = imp.y - sv.dy * span * 0.72;
+      const followX = imp.x + 0.05 + sv.dx * span * 0.85;
+      const followY = imp.y + sv.dy * span * 0.85;
+
+      if (state.showAnnotations) {
+        drawSinglePaddleBlade(ctx, toX(backX), toY(backY), rotRad, pScale, 0.25);
+
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = simData.isError ? 'rgba(244, 63, 94, 0.75)' : 'rgba(52, 211, 153, 0.8)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(toX(backX), toY(backY));
+        ctx.lineTo(toX(followX), toY(followY));
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const fx = toX(followX), fy = toY(followY);
+        const ang = Math.atan2(fy - toY(backY), fx - toX(backX));
+        ctx.fillStyle = simData.isError ? '#f43f5e' : '#34d399';
+        ctx.beginPath();
+        ctx.moveTo(fx, fy);
+        ctx.lineTo(fx - 9 * Math.cos(ang - 0.45), fy - 9 * Math.sin(ang - 0.45));
+        ctx.lineTo(fx - 9 * Math.cos(ang + 0.45), fy - 9 * Math.sin(ang + 0.45));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      let swingProgress = 0;
+      if (dt < 0) swingProgress = Math.max(-1, dt / 0.18) * 0.72;
+      else swingProgress = Math.min(1, dt / 0.20) * 0.85;
+
+      const px = imp.x + 0.05 + sv.dx * span * swingProgress;
+      const py = imp.y + sv.dy * span * swingProgress;
+      drawSinglePaddleBlade(ctx, toX(px), toY(py), rotRad, pScale, 1.0);
+    }
+
+    function drawPaddleAnnotation(ctx, ix, iy, W, H) {
+      const deg = simData.paddleAngleDeg;
+      const meta = getScenarioMeta(state.ballType, state.length, state.returnMode, state.sidespinDir);
+
+      ctx.save();
+      const pr = state.cameraMode === 'closeup' ? 42 : 30;
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(ix - pr, iy);
+      ctx.lineTo(ix + pr, iy);
+      ctx.stroke();
+
+      const rotRad = ((deg - 90) * Math.PI) / 180;
+      ctx.strokeStyle = simData.isError ? '#f43f5e' : '#34d399';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ix, iy, pr * 0.72, -Math.PI, -Math.PI / 2 + rotRad, false);
+      ctx.stroke();
+      ctx.restore();
+
+      const anglePrefix = deg < 82 ? `前傾壓拍 ~${deg}°` : (deg > 98 ? `後仰亮拍 ~${deg}°` : `立拍 ~${deg}°`);
+      const label = `${meta.shortAction}（${anglePrefix}）`;
+      drawBadgeClamped(
+        ctx, ix + 18, iy - 56, label,
+        simData.isError ? '#4c0519' : '#064e3b',
+        simData.isError ? '#fda4af' : '#6ee7b7',
+        simData.isError ? '#f43f5e' : '#10b981',
+        W, H
+      );
+    }
+
+    function drawBallWithSpin(ctx, x, y, r, theta, omega, showArrows) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      ctx.save();
+      ctx.rotate(theta);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(0, 0, r, -Math.PI * 0.22, Math.PI * 0.22);
+      ctx.lineTo(0, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r, Math.PI * 0.78, Math.PI * 1.22);
+      ctx.lineTo(0, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-r, 0);
+      ctx.lineTo(r, 0);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (showArrows && Math.abs(omega) > 6) {
+        const isCW = omega > 0;
+        const ar = r + 7;
+        ctx.strokeStyle = isCW ? '#38bdf8' : '#f472b6';
+        ctx.fillStyle = isCW ? '#38bdf8' : '#f472b6';
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+        if (isCW) ctx.arc(0, 0, ar, -Math.PI * 0.78, -Math.PI * 0.22, false);
+        else ctx.arc(0, 0, ar, -Math.PI * 0.22, -Math.PI * 0.78, true);
+        ctx.stroke();
+
+        const tipAng = isCW ? -Math.PI * 0.22 : -Math.PI * 0.78;
+        const tx = Math.cos(tipAng) * ar;
+        const ty = Math.sin(tipAng) * ar;
+        const tangent = isCW ? tipAng + Math.PI / 2 : tipAng - Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(tx - 6 * Math.cos(tangent - 0.5), ty - 6 * Math.sin(tangent - 0.5));
+        ctx.lineTo(tx - 6 * Math.cos(tangent + 0.5), ty - 6 * Math.sin(tangent + 0.5));
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.font = '700 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(isCW ? '順時針 ↻' : '逆時針 ↺', 0, -ar - 5);
+      }
+
+      ctx.restore();
+    }
+
+    /*************************************************************************
+     * 5. TOP-DOWN MINI-VIEW RENDERER (100% STRICT SIDESPIN + 3-FORCE VECTORS)
+     *************************************************************************/
+    function drawArrow2D(ctx, x1, y1, x2, y2, color, lineWidth = 2, headLen = 6.5) {
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - headLen * Math.cos(ang - 0.45), y2 - headLen * Math.sin(ang - 0.45));
+      ctx.lineTo(x2 - headLen * Math.cos(ang + 0.45), y2 - headLen * Math.sin(ang + 0.45));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawSpinArc2D(ctx, cx, cy, r, isCW, color, lineWidth = 1.6) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.beginPath();
+      if (isCW) ctx.arc(0, 0, r, -Math.PI * 0.78, Math.PI * 0.18, false);
+      else ctx.arc(0, 0, r, -Math.PI * 0.18, -Math.PI * 1.12, true);
+      ctx.stroke();
+
+      const tipAng = isCW ? Math.PI * 0.18 : -Math.PI * 1.12;
+      const tx = Math.cos(tipAng) * r;
+      const ty = Math.sin(tipAng) * r;
+      const tan = isCW ? tipAng + Math.PI / 2 : tipAng - Math.PI / 2;
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx - 4.2 * Math.cos(tan - 0.55), ty - 4.2 * Math.sin(tan - 0.55));
+      ctx.lineTo(tx - 4.2 * Math.cos(tan + 0.55), ty - 4.2 * Math.sin(tan + 0.55));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawTopDownView() {
+      if (!simData || state.topViewCollapsed) return;
+      const dpr = window.devicePixelRatio || 1;
+      const W = topCanvas.width / dpr;
+      const H = topCanvas.height / dpr;
+      if (W < 10 || H < 10) return;
+      const ctx = topCtx;
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, W, H);
+
+      const isExpanded = state.topViewExpanded;
+      const padLeft = isExpanded ? 24 : 14;
+      const padRight = isExpanded ? 54 : 34;
+      const padY = isExpanded ? 22 : 12;
+      const scale = Math.min((W - padLeft - padRight) / (TABLE_LENGTH + 0.78), (H - padY * 2) / TABLE_WIDTH);
+      const tableW = TABLE_LENGTH * scale;
+      const tableH = TABLE_WIDTH * scale;
+      const ox = padLeft;
+      const oy = (H - tableH) / 2;
+
+      const toX = (x) => ox + x * scale;
+      const toZ = (z) => oy + (TABLE_WIDTH / 2 + z) * scale; // +Z is downward (+Y)
+
+      // Table surface
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(ox, oy, tableW, tableH);
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(ox, oy, tableW, tableH);
+
+      // Centerline
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(ox, toZ(0));
+      ctx.lineTo(ox + tableW, toZ(0));
+      ctx.stroke();
+
+      // Net
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(toX(NET_X), oy - 3);
+      ctx.lineTo(toX(NET_X), oy + tableH + 3);
+      ctx.stroke();
+
+      const { frame, idx } = getFrameAtTime(state.currentTime);
+
+      // Incoming trail (Blue)
+      const inEnd = Math.min(idx, simData.impactIndex);
+      if (inEnd > 0) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = isExpanded ? 2.8 : 2.2;
+        ctx.beginPath();
+        for (let i = 0; i <= inEnd; i++) {
+          const f = simData.frames[i];
+          if (i === 0) ctx.moveTo(toX(f.x), toZ(f.z));
+          else ctx.lineTo(toX(f.x), toZ(f.z));
+        }
+        ctx.stroke();
+      }
+
+      // Fixed Cyan Incoming Spin Marker on midpoint of incoming trail (never confused with return ball)
+      if (simData.hasSide && simData.impactIndex > 20) {
+        const midF = simData.frames[Math.floor(simData.impactIndex * 0.45)];
+        const mx = toX(midF.x);
+        const mz = toZ(midF.z);
+        const isCW = simData.sideSign > 0;
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
+        ctx.beginPath();
+        ctx.arc(mx, mz, isExpanded ? 9 : 7, 0, Math.PI * 2);
+        ctx.fill();
+        drawSpinArc2D(ctx, mx, mz, isExpanded ? 7.5 : 5.8, isCW, '#38bdf8', 1.6);
+      }
+
+      // Return trail (Orange or Red)
+      if (idx > simData.impactIndex) {
+        ctx.strokeStyle = simData.isError ? '#fb7185' : '#fb923c';
+        ctx.lineWidth = isExpanded ? 2.8 : 2.2;
+        ctx.beginPath();
+        for (let i = simData.impactIndex; i <= idx; i++) {
+          const f = simData.frames[i];
+          if (i === simData.impactIndex) ctx.moveTo(toX(f.x), toZ(f.z));
+          else ctx.lineTo(toX(f.x), toZ(f.z));
+        }
+        ctx.stroke();
+      }
+
+      // Receiver paddle at impact point
+      const imp = simData.impactPoint;
+      const px = toX(imp.x + 0.04);
+      const py = toZ(imp.z);
+      const yawRad = (simData.paddleYawDeg * Math.PI) / 180;
+      const halfBlade = isExpanded ? 20 : 14;
+
+      // 1) Dashed neutral reference '|'
+      ctx.save();
+      ctx.setLineDash([2.5, 2.5]);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(px, py - halfBlade - 4);
+      ctx.lineTo(px, py + halfBlade + 4);
+      ctx.stroke();
+      ctx.restore();
+
+      // 2) Active forward swing faint dashed indicator (shows real active brushing, not static wall)
+      if (!simData.isError) {
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.65)';
+        ctx.lineWidth = 1.3;
+        const swLen = isExpanded ? 22 : 14;
+        ctx.beginPath();
+        ctx.moveTo(px + 10, py + (simData.hasSide ? simData.sideSign * 4 : 0));
+        ctx.lineTo(px - swLen, py - (simData.hasSide ? simData.sideSign * 2 : 0));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3) Dual-color paddle (Red hitting face on left, Black back on right)
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(yawRad);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-3.4, -halfBlade, 3.4, halfBlade * 2);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, -halfBlade, 3.0, halfBlade * 2);
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 0.6;
+      ctx.strokeRect(-3.4, -halfBlade, 6.4, halfBlade * 2);
+      ctx.restore();
+
+      // 4) 3-Force Vector Decomposition at Impact (N: White, f: Pink, R: Orange)
+      const showVectorsNow = state.showTopVectors && (idx >= simData.impactIndex - 8 || state.impactPauseRemaining > 0);
+      if (showVectorsNow) {
+        const contactX = px - 3.5 * Math.cos(yawRad);
+        const contactY = py - 3.5 * Math.sin(yawRad);
+
+        // Unit normal pointing from Red face (-X rotated by yawRad)
+        const nx = -Math.cos(yawRad);
+        const ny = -Math.sin(yawRad);
+
+        // Unit tangent along paddle face pointing UP-LEFT for CW (sideSign=+1), DOWN-LEFT for CCW (sideSign=-1)
+        // Paddle top is (sin(yawRad), -cos(yawRad)), bottom is (-sin(yawRad), cos(yawRad))
+        const tx = simData.sideSign * Math.sin(yawRad);
+        const ty = -simData.sideSign * Math.cos(yawRad);
+
+        const lenN = isExpanded ? 54 : 34;
+        const lenF = simData.hasSide ? (isExpanded ? (simData.isError ? 42 : 24) : (simData.isError ? 26 : 15)) : 0;
+
+        const nEndX = contactX + nx * lenN;
+        const nEndY = contactY + ny * lenN;
+        const fEndX = contactX + tx * lenF;
+        const fEndY = contactY + ty * lenF;
+
+        // Resultant R = N + f (+ subtle active forward correction in correct mode)
+        let rVecX = (nEndX - contactX) + (fEndX - contactX);
+        let rVecY = (nEndY - contactY) + (fEndY - contactY);
+        if (!simData.isError && simData.hasSide) {
+          // Cancel tiny residual vertical component via active forward swing
+          rVecY *= 0.18;
+        }
+        const rEndX = contactX + rVecX;
+        const rEndY = contactY + rVecY;
+
+        // Parallelogram dashed helper lines
+        if (simData.hasSide) {
+          ctx.save();
+          ctx.setLineDash([2.5, 2.5]);
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(nEndX, nEndY);
+          ctx.lineTo(rEndX, rEndY);
+          ctx.moveTo(fEndX, fEndY);
+          ctx.lineTo(rEndX, rEndY);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // White Arrow: Normal Force N
+        drawArrow2D(ctx, contactX, contactY, nEndX, nEndY, '#ffffff', isExpanded ? 2.2 : 1.7, isExpanded ? 7 : 5.5);
+
+        // Pink Arrow: Spin Tangential Friction f
+        if (simData.hasSide) {
+          drawArrow2D(ctx, contactX, contactY, fEndX, fEndY, '#f472b6', isExpanded ? 2.2 : 1.7, isExpanded ? 7 : 5.5);
+        }
+
+        // Orange Arrow: Resultant Outgoing R
+        drawArrow2D(ctx, contactX, contactY, rEndX, rEndY, simData.isError ? '#fb7185' : '#fb923c', isExpanded ? 2.6 : 2.0, isExpanded ? 7.5 : 6);
+
+        // Compact vector letters in Expanded mode
+        if (isExpanded) {
+          ctx.font = '800 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText('N', nEndX - 8, nEndY + (ny >= 0 ? 11 : -6));
+          if (simData.hasSide) {
+            ctx.fillStyle = '#f472b6';
+            ctx.fillText('f', fEndX + 8, fEndY + (ty < 0 ? -5 : 12));
+          }
+          ctx.fillStyle = simData.isError ? '#fb7185' : '#fb923c';
+          ctx.fillText('R', rEndX - 10, rEndY + 3);
+        }
+      } else {
+        // Before impact: show clean white normal arrow on paddle
+        const contactX = px - 3.5 * Math.cos(yawRad);
+        const contactY = py - 3.5 * Math.sin(yawRad);
+        const lenN = isExpanded ? 32 : 20;
+        drawArrow2D(ctx, contactX, contactY, contactX - Math.cos(yawRad) * lenN, contactY - Math.sin(yawRad) * lenN, '#ffffff', 1.8, 5.5);
+      }
+
+      // Angle label next to paddle if corrected
+      if (simData.paddleYawDeg !== 0) {
+        ctx.font = '700 10px sans-serif';
+        ctx.fillStyle = '#fde68a';
+        ctx.textAlign = 'left';
+        ctx.fillText(`${Math.abs(simData.paddleYawDeg)}°`, px + 6, py + (simData.paddleYawDeg < 0 ? -10 : 14));
+      }
+
+      // Moving Ball
+      const bx = toX(frame.x);
+      const bz = toZ(frame.z);
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(bx, bz, isExpanded ? 5.5 : 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Incoming phase: show cyan spin arrow on ball
+      // Return phase: do NOT show confusing reversed big arrow at left end
+      if (idx <= simData.impactIndex && Math.abs(frame.sideOmega) > 8) {
+        drawSpinArc2D(ctx, bx, bz, isExpanded ? 10 : 8.5, frame.sideOmega > 0, '#38bdf8', 1.6);
+      } else if (idx > simData.impactIndex && simData.hasSide && !simData.isError) {
+        // Subtle orange halo indicating neutralized straight return
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(bx, bz, isExpanded ? 8.5 : 7, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    function drawBadgeClamped(ctx, x, y, text, bg, textColor, borderColor, W, H) {
+      ctx.save();
+      ctx.font = '700 11px sans-serif';
+      const w = ctx.measureText(text).width + 16;
+      const h = 22;
+      const margin = 10;
+      const cx = Math.max(margin + w / 2, Math.min(W - margin - w / 2, x));
+      const cy = Math.max(margin + h / 2, Math.min(H - margin - h / 2, y));
+
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(cx - w / 2, cy - h / 2, w, h, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, cx, cy + 0.5);
+      ctx.restore();
+    }
+
+    /*************************************************************************
+     * 6. UI UPDATES & EVENT BINDING
+     *************************************************************************/
+    function renderBallTypeButtons() {
+      const container = document.getElementById('ballTypeButtons');
+      container.innerHTML = '';
+      BALL_TYPES.forEach(bt => {
+        const btn = document.createElement('button');
+        btn.className = `ball-btn${state.ballType === bt.id ? ' active' : ''}`;
+        btn.innerHTML = `
+          <div class="ball-btn-top">
+            <span class="ball-name">${bt.name}</span>
+            <span class="ball-badge">${bt.badge}</span>
+          </div>
+          <div class="ball-sub">${bt.sub}</div>
+        `;
+        btn.addEventListener('click', () => {
+          state.ballType = bt.id;
+          if (bt.id === 'fastlong') state.length = 'long';
+          rebuildAndReset();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function updateToggleStyles() {
+      const isFastLong = state.ballType === 'fastlong';
+      const hasSide = isSidespinBall(state.ballType);
+
+      document.getElementById('lengthLockBadge').classList.toggle('hidden', !isFastLong);
+      document.getElementById('btnLengthLong').className = `opt-btn${state.length === 'long' ? ' active-sky' : ''}`;
+      const btnShort = document.getElementById('btnLengthShort');
+      btnShort.disabled = isFastLong;
+      btnShort.className = `opt-btn${state.length === 'short' && !isFastLong ? ' active-sky' : ''}`;
+
+      // Sidespin bar
+      const sideBar = document.getElementById('sidespinBar');
+      const btnCW = document.getElementById('btnSideCW');
+      const btnCCW = document.getElementById('btnSideCCW');
+      const hintBadge = document.getElementById('sidespinHintBadge');
+      sideBar.classList.toggle('disabled', !hasSide);
+      btnCW.disabled = !hasSide;
+      btnCCW.disabled = !hasSide;
+      btnCW.className = `opt-btn${hasSide && state.sidespinDir === 'cw' ? ' active-amber' : ''}`;
+      btnCCW.className = `opt-btn${hasSide && state.sidespinDir === 'ccw' ? ' active-amber' : ''}`;
+      hintBadge.textContent = hasSide ? (state.sidespinDir === 'cw' ? '目前：俯視順時針 ↻' : '目前：俯視逆時針 ↺') : '目前球種無側旋';
+
+      document.getElementById('btnModeServe').className = `opt-btn${state.playMode === 'serve' ? ' active-indigo' : ''}`;
+      document.getElementById('btnModeRally').className = `opt-btn${state.playMode === 'rally' ? ' active-indigo' : ''}`;
+      document.getElementById('btnReturnCorrect').className = `opt-btn${state.returnMode === 'correct' ? ' active-emerald' : ''}`;
+      document.getElementById('btnReturnError').className = `opt-btn${state.returnMode === 'error' ? ' active-rose' : ''}`;
+
+      document.getElementById('btnCamOverview').className = `seg-btn${state.cameraMode === 'overview' ? ' active' : ''}`;
+      document.getElementById('btnCamCloseup').className = `seg-btn${state.cameraMode === 'closeup' ? ' active' : ''}`;
+
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        const sp = parseFloat(btn.dataset.speed);
+        btn.classList.toggle('active', Math.abs(state.speed - sp) < 0.01);
+      });
+
+      document.getElementById('btnPlayPause').textContent = state.isPlaying ? '⏸ 暫停' : '▶ 播放';
+    }
+
+    function updateCoachingPanel() {
+      const bt = BALL_TYPES.find(b => b.id === state.ballType);
+      const lenStr = state.length === 'long' ? '長球' : '短球';
+      const retStr = state.returnMode === 'correct' ? '正確回擊' : '吃轉失誤示範';
+      const meta = getScenarioMeta(state.ballType, state.length, state.returnMode, state.sidespinDir);
+      const isErr = state.returnMode === 'error';
+
+      document.getElementById('coachTitle').textContent = `${bt.name} × ${lenStr}（${retStr}）`;
+      document.getElementById('coachSpinBadge').textContent = meta.spinBadge;
+
+      document.getElementById('infoIncomingTitle').textContent = meta.incomingTitle;
+      document.getElementById('infoIncomingDesc').textContent = meta.incomingDesc;
+
+      document.getElementById('infoTechTitle').textContent = meta.techTitle;
+      document.getElementById('infoTechMeta').innerHTML = `
+        <span class="chip">擊球點：${meta.timing}</span>
+        <span class="chip">${meta.angleText}</span>
+        <span class="chip">${meta.swingText}</span>
+      `;
+      document.getElementById('infoTechDesc').textContent = meta.techDesc;
+
+      const pHead = document.getElementById('infoPrincipleHeader');
+      pHead.textContent = isErr ? '吃轉物理原因與後果' : '關鍵修正口訣與物理原理';
+      pHead.className = `info-kicker ${isErr ? 'kicker-rose' : 'kicker-emerald'}`;
+      document.getElementById('infoPrincipleTitle').textContent = meta.principleTitle;
+      document.getElementById('infoPrincipleDesc').textContent = meta.principleDesc;
+
+      // Top-down mini-view badge & short verification tags
+      const yawBadge = document.getElementById('topViewYawBadge');
+      const tagsEl = document.getElementById('topViewTags');
+      if (simData.hasSide) {
+        const isCW = state.sidespinDir === 'cw';
+        if (isErr) {
+          yawBadge.textContent = '平拍 |（未側修）';
+          yawBadge.className = 'topdown-badge err';
+        } else {
+          yawBadge.textContent = isCW ? '拍面 \\（↙16°）' : '拍面 /（↖16°）';
+          yawBadge.className = 'topdown-badge warn';
+        }
+        tagsEl.innerHTML = isCW
+          ? `<span class="td-tag curve">藍線：順時針下拐</span><span class="td-tag drift">粉箭頭：摩擦朝↖</span><span class="td-tag fix">${isErr ? '合力偏斜出界' : '橘線：側旋已抵消'}</span>`
+          : `<span class="td-tag curve">藍線：逆時針上拐</span><span class="td-tag drift">粉箭頭：摩擦朝↙</span><span class="td-tag fix">${isErr ? '合力偏斜出界' : '橘線：側旋已抵消'}</span>`;
+      } else {
+        yawBadge.textContent = '拍面 |（0°）';
+        yawBadge.className = 'topdown-badge';
+        tagsEl.innerHTML = `<span class="td-tag">直線軌跡</span><span class="td-tag">無側向切向摩擦力</span>`;
+      }
+    }
+
+    function rebuildAndReset() {
+      simData = buildSimulation();
+      state.currentTime = 0;
+      state.impactPauseRemaining = 0;
+      state.hasPausedAtImpact = false;
+
+      const pct = (simData.impactTime / simData.totalTime) * 100;
+      document.getElementById('scrubberImpactMarker').style.left = `${pct}%`;
+
+      renderBallTypeButtons();
+      updateToggleStyles();
+      updateCoachingPanel();
+      updateScrubberUI();
+      drawSideView();
+      drawTopDownView();
+    }
+
+    function updateScrubberUI() {
+      if (!simData) return;
+      const scrubber = document.getElementById('timelineScrubber');
+      if (!state.isScrubbing) {
+        scrubber.value = Math.round((state.currentTime / simData.totalTime) * 1000);
+      }
+      document.getElementById('scrubberTimeLabel').textContent =
+        `${state.currentTime.toFixed(2)}s / ${simData.totalTime.toFixed(2)}s（可拖曳逐格檢視）`;
+
+      const pill = document.getElementById('liveStatusPill');
+      if (state.impactPauseRemaining > 0) {
+        pill.textContent = '⚡ 觸球瞬間停頓檢視中';
+        pill.className = 'status-pill impact';
+      } else if (state.currentTime < simData.impactTime) {
+        pill.textContent = state.playMode === 'serve' ? '來球飛行中（發球）' : '來球飛行中（對打）';
+        pill.className = 'status-pill';
+      } else {
+        pill.textContent = state.returnMode === 'error' ? '❌ 吃轉失誤軌跡' : '✅ 正確回擊過網';
+        pill.className = `status-pill ${state.returnMode === 'error' ? 'error' : 'success'}`;
+      }
+    }
+
+    // Event Listeners
+    document.getElementById('btnLengthLong').addEventListener('click', () => { state.length = 'long'; rebuildAndReset(); });
+    document.getElementById('btnLengthShort').addEventListener('click', () => { if (state.ballType !== 'fastlong') { state.length = 'short'; rebuildAndReset(); } });
+    document.getElementById('btnSideCW').addEventListener('click', () => { if (isSidespinBall(state.ballType)) { state.sidespinDir = 'cw'; rebuildAndReset(); } });
+    document.getElementById('btnSideCCW').addEventListener('click', () => { if (isSidespinBall(state.ballType)) { state.sidespinDir = 'ccw'; rebuildAndReset(); } });
+    document.getElementById('btnModeServe').addEventListener('click', () => { state.playMode = 'serve'; rebuildAndReset(); });
+    document.getElementById('btnModeRally').addEventListener('click', () => { state.playMode = 'rally'; rebuildAndReset(); });
+    document.getElementById('btnReturnCorrect').addEventListener('click', () => { state.returnMode = 'correct'; rebuildAndReset(); });
+    document.getElementById('btnReturnError').addEventListener('click', () => { state.returnMode = 'error'; rebuildAndReset(); });
+
+    document.getElementById('btnCamOverview').addEventListener('click', () => { state.cameraMode = 'overview'; updateToggleStyles(); drawSideView(); });
+    document.getElementById('btnCamCloseup').addEventListener('click', () => { state.cameraMode = 'closeup'; updateToggleStyles(); drawSideView(); });
+
+    document.getElementById('btnPlayPause').addEventListener('click', () => {
+      state.isPlaying = !state.isPlaying;
+      updateToggleStyles();
+    });
+    document.getElementById('btnReplay').addEventListener('click', () => {
+      state.currentTime = 0;
+      state.impactPauseRemaining = 0;
+      state.hasPausedAtImpact = false;
+      state.isPlaying = true;
+      updateToggleStyles();
+    });
+
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.speed = parseFloat(btn.dataset.speed);
+        updateToggleStyles();
+      });
+    });
+
+    const scrubber = document.getElementById('timelineScrubber');
+    scrubber.addEventListener('input', () => {
+      state.isScrubbing = true;
+      state.isPlaying = false;
+      state.impactPauseRemaining = 0;
+      state.currentTime = (parseFloat(scrubber.value) / 1000) * simData.totalTime;
+      state.hasPausedAtImpact = state.currentTime >= simData.impactTime;
+      updateToggleStyles();
+      updateScrubberUI();
+      drawSideView();
+      drawTopDownView();
+    });
+    scrubber.addEventListener('change', () => { state.isScrubbing = false; });
+
+    document.getElementById('chkGhost').addEventListener('change', (e) => { state.showGhost = e.target.checked; drawSideView(); });
+    document.getElementById('chkAnnotations').addEventListener('change', (e) => { state.showAnnotations = e.target.checked; drawSideView(); });
+    document.getElementById('chkAutoPause').addEventListener('change', (e) => { state.autoPauseImpact = e.target.checked; });
+
+    // Top-Down Mini-View Controls: Zoom, Collapse, Vector Toggle
+    const topdownCard = document.getElementById('topdownCard');
+    const btnTopZoom = document.getElementById('btnTopZoom');
+    const btnTopCollapse = document.getElementById('btnTopCollapse');
+    const btnToggleVectors = document.getElementById('btnToggleVectors');
+
+    btnTopZoom.addEventListener('click', () => {
+      state.topViewExpanded = !state.topViewExpanded;
+      if (state.topViewExpanded) {
+        state.topViewCollapsed = false;
+        topdownCard.classList.remove('collapsed');
+        btnTopCollapse.textContent = '收合';
+      }
+      topdownCard.classList.toggle('expanded', state.topViewExpanded);
+      btnTopZoom.classList.toggle('active', state.topViewExpanded);
+      btnTopZoom.textContent = state.topViewExpanded ? '標準' : '放大';
+      setTimeout(() => { resizeCanvases(); drawTopDownView(); }, 210);
+    });
+
+    btnTopCollapse.addEventListener('click', () => {
+      state.topViewCollapsed = !state.topViewCollapsed;
+      topdownCard.classList.toggle('collapsed', state.topViewCollapsed);
+      btnTopCollapse.textContent = state.topViewCollapsed ? '展開' : '收合';
+      if (!state.topViewCollapsed) {
+        setTimeout(() => { resizeCanvases(); drawTopDownView(); }, 50);
+      }
+    });
+
+    btnToggleVectors.addEventListener('click', () => {
+      state.showTopVectors = !state.showTopVectors;
+      btnToggleVectors.classList.toggle('active', state.showTopVectors);
+      btnToggleVectors.textContent = state.showTopVectors ? '向量：開' : '向量：關';
+      drawTopDownView();
+    });
+
+    window.addEventListener('resize', () => {
+      resizeCanvases();
+      drawSideView();
+      drawTopDownView();
+    });
+
+    /*************************************************************************
+     * 7. MAIN ANIMATION LOOP
+     *************************************************************************/
+    let lastTs = null;
+    function animate(ts) {
+      if (lastTs === null) lastTs = ts;
+      const realDt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      if (state.isPlaying && simData) {
+        if (state.impactPauseRemaining > 0) {
+          state.impactPauseRemaining -= realDt;
+        } else {
+          const prevT = state.currentTime;
+          state.currentTime += realDt * state.speed;
+
+          if (state.autoPauseImpact && !state.hasPausedAtImpact && prevT < simData.impactTime && state.currentTime >= simData.impactTime) {
+            state.currentTime = simData.impactTime;
+            state.hasPausedAtImpact = true;
+            state.impactPauseRemaining = 0.8;
+          }
+
+          if (state.currentTime >= simData.totalTime) {
+            state.currentTime = 0;
+            state.hasPausedAtImpact = false;
+          }
+        }
+        updateScrubberUI();
+        drawSideView();
+        drawTopDownView();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    window.onload = function () {
+      resizeCanvases();
+      rebuildAndReset();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
