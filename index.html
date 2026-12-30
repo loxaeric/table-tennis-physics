@@ -464,6 +464,106 @@
     .td-tag.drift { color: #f472b6; border-color: rgba(244, 114, 182, 0.4); }
     .td-tag.fix   { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
 
+    /* Live Synchronized Commentary Bar */
+    .commentary-bar {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(13, 25, 45, 0.94) 0%, rgba(8, 15, 29, 0.96) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      transition: border-color 0.2s ease;
+    }
+
+    .commentary-bar.phase-impact {
+      border-color: rgba(251, 146, 60, 0.62);
+    }
+
+    .commentary-bar.phase-error {
+      border-color: rgba(244, 63, 94, 0.58);
+    }
+
+    .commentary-bar.phase-result {
+      border-color: rgba(52, 211, 153, 0.55);
+    }
+
+    .commentary-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .commentary-phases {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .phase-pill {
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-sub);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .phase-pill:hover {
+      color: var(--text-main);
+      border-color: #64748b;
+    }
+
+    .phase-pill.active {
+      background: var(--sky-bg);
+      border-color: var(--sky);
+      color: #bae6fd;
+    }
+
+    .phase-pill.active-impact {
+      background: rgba(251, 146, 60, 0.2);
+      border-color: var(--orange);
+      color: #fed7aa;
+    }
+
+    .phase-pill.active-error {
+      background: var(--rose-bg);
+      border-color: var(--rose);
+      color: #fecdd3;
+    }
+
+    .phase-pill.active-result {
+      background: var(--emerald-bg);
+      border-color: var(--emerald);
+      color: #a7f3d0;
+    }
+
+    .commentary-content {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .commentary-headline {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .commentary-body {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.58;
+    }
+
     /* Playback Bar */
     .playback-bar {
       margin-top: 12px;
@@ -1187,6 +1287,8 @@
             <button id="btnLayoutSplit" class="seg-btn">📐 側視＋俯視</button>
           </div>
 
+          <button id="btnToggleCommentary" class="btn btn-primary" title="隨動畫階段同步顯示球種判讀、策略與揮拍解說">🎙 解說：開</button>
+
           <div id="liveStatusPill" class="status-pill">準備就緒</div>
         </div>
       </div>
@@ -1267,6 +1369,23 @@
               <span style="color:#ffffff;">白＝正向彈力N</span>｜<span style="color:#f472b6;">粉＝旋轉摩擦f</span>｜<span style="color:#fb923c;">橘＝出球合力R</span>
             </span>
           </div>
+        </div>
+      </div>
+
+      <!-- Live Synchronized Commentary Bar -->
+      <div id="commentaryBar" class="commentary-bar" aria-live="polite">
+        <div class="commentary-head">
+          <div class="commentary-phases">
+            <button data-cphase="0" class="phase-pill active">① 判讀球種與球路</button>
+            <button data-cphase="1" class="phase-pill">② 彈跳長短與腳步</button>
+            <button data-cphase="2" class="phase-pill">③ 拍面角度與揮拍</button>
+            <button data-cphase="3" class="phase-pill">④ 回球落點與戰術</button>
+          </div>
+          <span id="commentaryPhaseBadge" class="pane-badge">🎙 同步解說中（點階段可跳轉）</span>
+        </div>
+        <div class="commentary-content">
+          <div id="commentaryHeadline" class="commentary-headline"></div>
+          <div id="commentaryBody" class="commentary-body"></div>
         </div>
       </div>
 
@@ -1537,6 +1656,7 @@
       autoPauseImpact: true,
       showTopVectors: true,
       showCourtZones: true,
+      showCommentary: true,
       currentTime: 0,
       impactPauseRemaining: 0,
       hasPausedAtImpact: false,
@@ -2785,6 +2905,9 @@
       // Slight subtle offset for sidespin mid balls so curve is crystal-clear
       if (placement === 'mid' && hasSide) {
         targetBounceZ = sideSign * 0.16;
+      } else if (hasSide && incomingLine === 'cross' && !isShort && Math.sign(targetBounceZ) === sideSign) {
+        // Keep deep cross-court + same-direction sidespin contact comfortably near the sideline
+        targetBounceZ *= 0.65;
       }
 
       // Opponent start Z based on incomingLine (cross / straight)
@@ -2805,8 +2928,8 @@
         const leftBounceX = isShort ? 0.72 : (isHalf ? 0.56 : 0.44);
         const leftFrac = (leftBounceX - start.x) / (targetBounceX - start.x);
         const leftBounceZ = startZ + (targetBounceZ - startZ) * leftFrac - (hasSide ? sideSign * 0.05 : 0);
-        const tToLeft = isShort ? 0.22 : (ballType === 'fastlong' ? 0.14 : 0.18);
-        const tLeftToRight = isShort ? 0.46 : (isHalf ? 0.45 : (ballType === 'fastlong' ? 0.30 : 0.44));
+        const tToLeft = isShort ? 0.22 : (ballType === 'fastlong' ? 0.15 : 0.18);
+        const tLeftToRight = isShort ? 0.46 : (isHalf ? 0.45 : (ballType === 'fastlong' ? 0.37 : 0.44));
 
         const postLeftVel = solveArcToTarget(
           { x: leftBounceX, y: BALL_RADIUS_M, z: leftBounceZ },
@@ -2842,7 +2965,7 @@
           y: ballType === 'fastlong' ? 0.24 : (isShort ? 0.26 : 0.30),
           z: startZ
         };
-        const tFlight = isShort ? 0.56 : (isHalf ? 0.54 : (ballType === 'fastlong' ? 0.36 : 0.52));
+        const tFlight = isShort ? 0.56 : (isHalf ? 0.54 : (ballType === 'fastlong' ? 0.38 : 0.52));
         const launchVel = solveArcToTarget(start, targetBounceX, targetBounceZ, tFlight, inOmega, inSideOmega);
         p = { x: start.x, y: start.y, z: start.z, vx: launchVel.vx, vy: launchVel.vy, vz: launchVel.vz, omega: inOmega, sideOmega: inSideOmega, theta: 0, sideTheta: 0 };
 
@@ -2934,16 +3057,6 @@
       const outOmega = isError ? (ballType === 'backspin' || ballType === 'sideback' ? 22 : -12) : strat.outOmega;
       const outSideOmega = isError && hasSide ? sideSign * 22 : 0;
 
-      // Top-down paddle yaw combines tactical aim toward target + sidespin compensation
-      let paddleYawDeg = 0;
-      if (!isError) {
-        const geomYawDeg = (Math.atan2(impactPoint.z - retTargetZ, impactPoint.x - retTargetX) * 180) / Math.PI;
-        const sideFixDeg = hasSide ? (strat.yawOverride || -16) * sideSign : 0;
-        paddleYawDeg = Math.max(-34, Math.min(34, Math.round(geomYawDeg * 0.55 + sideFixDeg)));
-      } else {
-        paddleYawDeg = 0;
-      }
-
       const returnFrames = [];
       let rp = { ...p, omega: outOmega, sideOmega: outSideOmega };
       let returnInitVel = { vx: -2.5, vy: 0.5, vz: 0 };
@@ -2968,15 +3081,16 @@
           if (rp.x < -0.35 || rp.y < -0.35) break;
         }
       } else {
-        if (ballType === 'topspin')      { rp.vx = -3.8; rp.vy = 2.65; rp.vz = (retTargetZ - impactPoint.z) * 0.4; }
-        else if (ballType === 'backspin'){ rp.vx = -2.2; rp.vy = -0.35; rp.vz = (retTargetZ - impactPoint.z) * 0.3; }
-        else if (ballType === 'nospin')  { rp.vx = -1.65; rp.vy = 3.55; rp.vz = (retTargetZ - impactPoint.z) * 0.25; }
-        else if (ballType === 'sidetop') { rp.vx = -3.0; rp.vy = 2.25; rp.vz = -sideSign * 2.55; }
-        else if (ballType === 'sideback'){ rp.vx = -2.1; rp.vy = -0.15; rp.vz = -sideSign * 2.25; }
-        else if (ballType === 'fastlong'){ rp.vx = -3.9; rp.vy = 2.8; rp.vz = 0.25; }
+        if (ballType === 'topspin')      { rp.vx = -Math.max(4.4, (impactPoint.x + 1.05) / 0.52); rp.vy = 2.95; rp.vz = 0; }
+        else if (ballType === 'backspin'){ rp.vx = -2.35; rp.vy = isShort ? -0.18 : -0.35; rp.vz = 0; }
+        else if (ballType === 'nospin')  { rp.vx = -1.65; rp.vy = 3.55; rp.vz = 0; }
+        else if (ballType === 'sidetop') { rp.vx = -3.65; rp.vy = 2.55; rp.vz = -sideSign * 3.05; }
+        else if (ballType === 'sideback'){ rp.vx = -2.25; rp.vy = isShort ? -0.12 : -0.18; rp.vz = -sideSign * 2.25; }
+        else if (ballType === 'fastlong'){ rp.vx = -Math.max(4.6, (impactPoint.x + 1.15) / 0.50); rp.vy = 2.95; rp.vz = 0.25; }
         returnInitVel = { vx: rp.vx, vy: rp.vy, vz: rp.vz };
 
         let hitNet = false;
+        let ownSideFault = false;
         for (let i = 0; i < 150; i++) {
           const prevX = rp.x;
           stepPhysics(rp, DT);
@@ -2991,12 +3105,44 @@
             continue;
           }
           if (rp.y <= BALL_RADIUS_M && rp.x >= 0 && rp.x <= TABLE_LENGTH && Math.abs(rp.z) <= TABLE_WIDTH / 2) {
+            if (rp.x > NET_X && !hitNet) {
+              // Eat-spin ball dropped straight onto receiver's own half (fault!)
+              ownSideFault = true;
+              rp.y = BALL_RADIUS_M;
+              rp.vx *= 0.28;
+              rp.vz *= 0.28;
+              rp.vy = Math.abs(rp.vy) * 0.35;
+              returnFrames.push({ t, ...rp, phase: 'return', event: 'own_fault' });
+              if (rp.vy < 0.2) break;
+              continue;
+            }
             applyTableBounce(rp);
           }
           returnFrames.push({ t, ...rp, phase: 'return' });
+          if (ownSideFault && rp.x <= NET_X + 0.04) break;
           if (rp.x < -0.45 || rp.x > 4.65 || rp.y < -0.35 || Math.abs(rp.z) > 1.45) break;
         }
       }
+
+      // Exact top-down paddle yaw solved from vector equilibrium R = N + f:
+      // Outgoing direction thetaR = atan2(-vz, -vx); sidespin friction rotates R by +sideSign * sideDeflectDeg.
+      // Hence yaw = thetaR - sideSign * sideDeflectDeg makes N + f 100% collinear with returnInitVel!
+      const retAngleDeg = (Math.atan2(-returnInitVel.vz, -returnInitVel.vx) * 180) / Math.PI;
+      const sideDeflectDeg = hasSide ? Math.abs(strat.yawOverride || 16) : 0;
+      let paddleYawDeg = 0;
+      if (!isError) {
+        paddleYawDeg = Math.round((retAngleDeg - sideSign * sideDeflectDeg) * 10) / 10;
+      } else {
+        paddleYawDeg = 0; // Neutral vertical '|' paddle in error mode
+      }
+
+      // Unified 3D swing vector shared by Side View, Top-Down View, and Behind-3D View
+      const yawRadFinal = (paddleYawDeg * Math.PI) / 180;
+      const swingVec3D = {
+        dx: swingVec.dx * Math.cos(yawRadFinal),
+        dy: swingVec.dy,
+        dz: swingVec.dx * Math.sin(yawRadFinal)
+      };
 
       const frames = [...incomingFrames, ...returnFrames];
       const totalTime = frames[frames.length - 1].t;
@@ -3018,7 +3164,9 @@
         totalTime,
         paddleAngleDeg,
         paddleYawDeg,
+        sideDeflectDeg,
         swingVec,
+        swingVec3D,
         swingSpan,
         inOmega,
         inSideOmega,
@@ -3298,9 +3446,9 @@
       const ballPixelR = state.cameraMode === 'closeup' ? 15 : 11;
       drawBallWithSpin(ctx, toX(frame.x), toY(frame.y), ballPixelR, frame.theta, frame.omega, state.showAnnotations && !hideSpoilers);
 
-      // 7. Protractor & Action Label
+      // 7. Protractor & Action Label (centered directly on paddle pivot at impact)
       if (!hideSpoilers && state.showAnnotations && (Math.abs(dtImpact) < 0.55 || state.cameraMode === 'closeup')) {
-        drawPaddleAnnotation(ctx, toX(simData.impactPoint.x), toY(simData.impactPoint.y), W, H);
+        drawPaddleAnnotation(ctx, toX(simData.impactPoint.x + 0.05), toY(simData.impactPoint.y), W, H);
       }
 
       ctx.restore();
@@ -3336,7 +3484,7 @@
       const imp = simData.impactPoint;
       const dt = t - simData.impactTime;
       const span = simData.swingSpan;
-      const sv = simData.swingVec;
+      const sv = simData.swingVec3D;
       const rotRad = ((simData.paddleAngleDeg - 90) * Math.PI) / 180;
       const pScale = state.cameraMode === 'closeup' ? 1.22 : 0.96;
 
@@ -3745,11 +3893,40 @@
       if (!hideSpoilers) {
         const yawRad = (simData.paddleYawDeg * Math.PI) / 180;
         const halfBlade = 18;
+        const sv3 = simData.swingVec3D;
+        const span = simData.swingSpan;
+        const dtSwing = state.currentTime - simData.impactTime;
+        let swingProgress = 0;
+        if (dtSwing < 0) swingProgress = Math.max(-1, dtSwing / 0.18) * 0.72;
+        else swingProgress = Math.min(1, dtSwing / 0.20) * 0.85;
 
-        // Neutral reference '|'
+        const livePx = toX(imp.x + 0.04 + sv3.dx * span * swingProgress);
+        const livePy = toZ(imp.z + sv3.dz * span * swingProgress);
+
+        // Swing path arrow in Top-Down View (synchronized with Side & Behind-3D views)
+        if (state.showAnnotations) {
+          const backPx = toX(imp.x + 0.04 - sv3.dx * span * 0.72);
+          const backPy = toZ(imp.z - sv3.dz * span * 0.72);
+          const folPx = toX(imp.x + 0.04 + sv3.dx * span * 0.85);
+          const folPy = toZ(imp.z + sv3.dz * span * 0.85);
+          if (Math.hypot(folPx - backPx, folPy - backPy) > 5) {
+            ctx.save();
+            ctx.setLineDash([3, 3]);
+            ctx.strokeStyle = simData.isError ? 'rgba(244, 63, 94, 0.72)' : 'rgba(52, 211, 153, 0.78)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(backPx, backPy);
+            ctx.lineTo(folPx, folPy);
+            ctx.stroke();
+            ctx.restore();
+            drawArrow2D(ctx, backPx + (folPx - backPx) * 0.72, backPy + (folPy - backPy) * 0.72, folPx, folPy, simData.isError ? '#f43f5e' : '#34d399', 1.8, 5.5);
+          }
+        }
+
+        // Neutral reference '|' at impact point
         ctx.save();
         ctx.setLineDash([2.5, 2.5]);
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.50)';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.moveTo(px, py - halfBlade - 4);
@@ -3757,9 +3934,9 @@
         ctx.stroke();
         ctx.restore();
 
-        // Dual-color paddle (Red hitting face on left, Black back on right)
+        // Live animated dual-color paddle (Red hitting face on left, Black back on right)
         ctx.save();
-        ctx.translate(px, py);
+        ctx.translate(livePx, livePy);
         ctx.rotate(yawRad);
         ctx.fillStyle = '#ef4444';
         ctx.fillRect(-3.6, -halfBlade, 3.6, halfBlade * 2);
@@ -3770,7 +3947,7 @@
         ctx.strokeRect(-3.6, -halfBlade, 6.8, halfBlade * 2);
         ctx.restore();
 
-        // 3-Force Vector Decomposition at Impact (N: White, f: Pink, R: Orange/Rose)
+        // Exact 3-Force Vector Decomposition at Impact (N: White, f: Pink, R = N + f: Orange/Rose)
         const showVectorsNow = state.showTopVectors && (idx >= simData.impactIndex - 8 || state.impactPauseRemaining > 0);
         if (showVectorsNow) {
           const contactX = px - 3.6 * Math.cos(yawRad);
@@ -3782,23 +3959,29 @@
           const ty = -simData.sideSign * Math.cos(yawRad);
 
           const lenN = 46;
-          const lenF = simData.hasSide ? (simData.isError ? 36 : 22) : 0;
+          let lenF = 0;
+          if (simData.hasSide) {
+            if (simData.isError) {
+              const errTan = Math.abs(simData.returnInitVel.vz / (Math.abs(simData.returnInitVel.vx) || 1));
+              lenF = Math.min(lenN * 1.15, lenN * errTan);
+            } else {
+              lenF = lenN * Math.tan((simData.sideDeflectDeg * Math.PI) / 180);
+            }
+          }
 
           const nEndX = contactX + nx * lenN;
           const nEndY = contactY + ny * lenN;
           const fEndX = contactX + tx * lenF;
           const fEndY = contactY + ty * lenF;
 
-          // Align resultant arrow direction cleanly with actual outgoing velocity (vx, vz)
-          const rMag = Math.hypot(simData.returnInitVel.vx, simData.returnInitVel.vz) || 1;
-          const rLen = 52;
-          const rEndX = contactX + (simData.returnInitVel.vx / rMag) * rLen;
-          const rEndY = contactY + (simData.returnInitVel.vz / rMag) * rLen;
+          // Exact vector sum R = N + f (mathematically 100% collinear with returnInitVel!)
+          const rEndX = contactX + nx * lenN + tx * lenF;
+          const rEndY = contactY + ny * lenN + ty * lenF;
 
           if (simData.hasSide) {
             ctx.save();
             ctx.setLineDash([2.5, 2.5]);
-            ctx.strokeStyle = 'rgba(226, 232, 240, 0.32)';
+            ctx.strokeStyle = 'rgba(226, 232, 240, 0.36)';
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(nEndX, nEndY);
@@ -3826,16 +4009,16 @@
           ctx.fillStyle = simData.isError ? '#fb7185' : '#fb923c';
           ctx.fillText('R', rEndX - 9, rEndY + 3);
         } else {
-          const contactX = px - 3.6 * Math.cos(yawRad);
-          const contactY = py - 3.6 * Math.sin(yawRad);
+          const contactX = livePx - 3.6 * Math.cos(yawRad);
+          const contactY = livePy - 3.6 * Math.sin(yawRad);
           drawArrow2D(ctx, contactX, contactY, contactX - Math.cos(yawRad) * 26, contactY - Math.sin(yawRad) * 26, '#ffffff', 1.8, 5.5);
         }
 
-        if (simData.paddleYawDeg !== 0) {
+        if (Math.abs(simData.paddleYawDeg) >= 0.5) {
           ctx.font = '700 10px sans-serif';
           ctx.fillStyle = '#fde68a';
           ctx.textAlign = 'left';
-          ctx.fillText(`${Math.abs(simData.paddleYawDeg)}°`, px + 7, py + (simData.paddleYawDeg < 0 ? -10 : 14));
+          ctx.fillText(`${Math.round(Math.abs(simData.paddleYawDeg))}°`, px + 7, py + (simData.paddleYawDeg < 0 ? -10 : 14));
         }
       }
 
@@ -4014,7 +4197,7 @@
       const imp = simData.impactPoint;
       const dt = t - simData.impactTime;
       const span = simData.swingSpan;
-      const sv = simData.swingVec;
+      const sv = simData.swingVec3D;
 
       let swingProgress = 0;
       if (dt < 0) swingProgress = Math.max(-1, dt / 0.18) * 0.72;
@@ -4022,7 +4205,7 @@
 
       const px = imp.x + 0.045 + sv.dx * span * swingProgress;
       const py = imp.y + sv.dy * span * swingProgress;
-      const pz = imp.z;
+      const pz = imp.z + sv.dz * span * swingProgress;
 
       // 3D paddle orientation matching side tilt (paddleAngleDeg) + top-down yaw (paddleYawDeg)
       const tiltRad = ((simData.paddleAngleDeg - 90) * Math.PI) / 180;
@@ -4035,14 +4218,16 @@
       const u = { x: sinT * cosY,  y: cosT, z: sinT * sinY };
       const w = { x: sinY,         y: 0,    z: -cosY };
 
-      // Swing path 3D arrow (annotations)
+      // Swing path 3D arrow (annotations, true 3D including lateral dz)
       if (state.showAnnotations) {
         const bx = imp.x + 0.045 - sv.dx * span * 0.65;
         const by = imp.y - sv.dy * span * 0.65;
+        const bz = imp.z - sv.dz * span * 0.65;
         const fx = imp.x + 0.045 + sv.dx * span * 0.78;
         const fy = imp.y + sv.dy * span * 0.78;
-        const pStart = cam.project(bx, by, imp.z);
-        const pEnd = cam.project(fx, fy, imp.z);
+        const fz = imp.z + sv.dz * span * 0.78;
+        const pStart = cam.project(bx, by, bz);
+        const pEnd = cam.project(fx, fy, fz);
         if (pStart && pEnd) {
           drawArrow2D(ctx, pStart.x, pStart.y, pEnd.x, pEnd.y, simData.isError ? 'rgba(244, 63, 94, 0.82)' : 'rgba(52, 211, 153, 0.85)', 2.4, 8);
         }
@@ -4499,10 +4684,15 @@
       stageGrid.className = `stage-grid ${layoutClass}`;
       syncBehindCamUI();
 
-      // Show/Hide study vs quiz cards
+      // Show/Hide study vs quiz cards & live commentary bar
       document.getElementById('studyControlsCard').classList.toggle('hidden', state.appMode !== 'study');
       document.getElementById('quizPanelCard').classList.toggle('hidden', state.appMode !== 'quiz');
       document.getElementById('coachingCard').classList.toggle('hidden', isQuizHidingSpoilers());
+
+      const btnComm = document.getElementById('btnToggleCommentary');
+      btnComm.className = `btn${state.showCommentary ? ' btn-primary' : ''}`;
+      btnComm.textContent = state.showCommentary ? '🎙 解說：開' : '🎙 解說：關';
+      document.getElementById('commentaryBar').classList.toggle('hidden', !state.showCommentary || isQuizHidingSpoilers());
 
       // Length buttons
       document.getElementById('lengthLockBadge').classList.toggle('hidden', !isFastLong);
@@ -4619,6 +4809,136 @@
       }
     }
 
+    let lastCommentaryKey = '';
+
+    function buildCommentaryPhases() {
+      if (!simData) return [];
+      const bt = BALL_TYPES.find(b => b.id === state.ballType);
+      const strat = simData.strategy;
+      const inc = getIncomingInfo(state.ballType, state.sidespinDir, state.handedness);
+      const fw = getFootworkCoaching(state.placement, state.length, state.handedness, strat, simData.resolvedTargetKey);
+      const sc = getSidespinContext(state.sidespinDir, state.handedness);
+      const placeStr = getPlacementLabel(state.placement);
+      const lineStr = state.incomingLine === 'cross' ? '斜線來球' : '直線來球';
+      const modeStr = state.playMode === 'serve' ? '發球' : '對打來球';
+      const bounceT = simData.rightBouncePoint.t;
+
+      // Phase 0: Incoming spin & line recognition
+      const spinFlightCue = simData.hasSide
+        ? `${inc.serveCue[0]}（${sc.serveName}），球在空中明顯往${sc.airCurveSide}側拐！`
+        : `${inc.serveCue[0]}，無側旋沿原本${lineStr}保持直線飛行。`;
+
+      // Phase 1: Bounce & length reading + footwork preparation
+      let lengthCue = '';
+      if (state.length === 'short') {
+        lengthCue = '一跳靠近球網、黃虛線顯示「二跳不出台」→ 判讀為短球！';
+      } else if (state.length === 'half') {
+        lengthCue = '一跳在中深區、黃虛線顯示「二跳壓在端線邊緣」→ 判讀為最容易猶豫的半出台球！';
+      } else {
+        lengthCue = '一跳逼近底線、黃虛線顯示「一跳直接出台」→ 判讀為長球！';
+      }
+
+      // Phase 2: Impact mechanics — paddle face angle, yaw correction & swing vector
+      const deg = simData.paddleAngleDeg;
+      const tiltDesc = deg < 82 ? `垂直拍面前傾壓拍約 ${deg}°` : (deg > 98 ? `垂直拍面後仰亮拍約 ${deg}°` : `垂直拍面立起約 ${deg}°`);
+      const yawAbs = Math.round(Math.abs(simData.paddleYawDeg));
+      const yawDesc = simData.isError
+        ? '水平俯視保持中立拍面 |（0° 未側修）'
+        : (yawAbs >= 2
+          ? `水平俯視調整拍面 ${simData.paddleYawDeg < 0 ? '\\' : '/'} 約 ${yawAbs}°（結合瞄準「${fw.targetLabel}」${simData.hasSide ? `與抵消${sc.driftSide}吃轉` : ''}）`
+          : '水平俯視拍面接近正向中立 |（0°）');
+
+      const impactHeadline = simData.isError
+        ? `⚠️ 觸球失誤拆解：${strat.name}`
+        : `⚡ 觸球關鍵動作：${strat.name}（${strat.timing}）`;
+      const impactBody = simData.isError
+        ? `${tiltDesc}，且${yawDesc}；揮拍動作「${strat.swingText}」。${strat.principleDesc}`
+        : `${tiltDesc}，${yawDesc}；揮拍軌跡「${strat.swingText}」（綠箭頭方向在三視角同步呈現）。${strat.techDesc}`;
+
+      // Phase 3: Return trajectory & tactical outcome
+      const resultHeadline = simData.isError
+        ? `❌ 回球後果：${strat.tag}`
+        : `✅ 回球落點與戰術：${fw.targetLabel}`;
+      const resultBody = simData.isError
+        ? `紅線軌跡顯示吃轉失誤結果（${strat.summary}）。建議點選上方正確策略卡片對照拍面與揮拍修正！`
+        : `橘線穩穩過網落入對手目標區（${fw.targetLabel}）。${strat.principleTitle}：${strat.principleDesc}`;
+
+      return [
+        {
+          seekTime: Math.max(0.02, bounceT * 0.45),
+          headline: `① 判讀球種與球路：${bt.name}（${modeStr}・${lineStr}往${placeStr}）`,
+          body: `${spinFlightCue} 透過我方背後 3D 視角與俯視圖，可先鎖定對手出手方向與來球路線。`,
+          badge: '① 來球判讀中'
+        },
+        {
+          seekTime: bounceT + Math.max(0.015, (simData.impactTime - bounceT) * 0.35),
+          headline: `② 彈跳長短與腳步準備：${fw.footworkTitle}`,
+          body: `${inc.serveCue[1]}。${lengthCue} ${fw.strokeRec} — ${fw.footworkDesc}`,
+          badge: '② 落地與步法'
+        },
+        {
+          seekTime: simData.impactTime,
+          headline: impactHeadline,
+          body: impactBody,
+          badge: simData.isError ? '③ 失誤拍面拆解' : '③ 觸球拍面與揮拍'
+        },
+        {
+          seekTime: Math.min(simData.totalTime - 0.02, simData.impactTime + (simData.totalTime - simData.impactTime) * 0.55),
+          headline: resultHeadline,
+          body: resultBody,
+          badge: simData.isError ? '④ 吃轉失誤結果' : '④ 回球落點結果'
+        }
+      ];
+    }
+
+    function updateCommentaryBar(force = false) {
+      if (!simData || !state.showCommentary || isQuizHidingSpoilers()) return;
+      const t = state.currentTime;
+      const bounceT = simData.rightBouncePoint.t;
+      const impT = simData.impactTime;
+
+      let phaseIdx = 0;
+      if (state.impactPauseRemaining > 0 || (t >= impT - 0.04 && t <= impT + 0.16)) {
+        phaseIdx = 2;
+      } else if (t < bounceT) {
+        phaseIdx = 0;
+      } else if (t < impT - 0.04) {
+        phaseIdx = 1;
+      } else {
+        phaseIdx = 3;
+      }
+
+      const key = `${state.ballType}|${state.sidespinDir}|${state.length}|${state.placement}|${state.incomingLine}|${state.playMode}|${state.handedness}|${state.returnTarget}|${state.strategyId}|${phaseIdx}`;
+      if (!force && key === lastCommentaryKey) return;
+      lastCommentaryKey = key;
+
+      const phases = buildCommentaryPhases();
+      const item = phases[phaseIdx];
+      if (!item) return;
+
+      const bar = document.getElementById('commentaryBar');
+      bar.className = 'commentary-bar';
+      if (phaseIdx === 2) bar.classList.add(simData.isError ? 'phase-error' : 'phase-impact');
+      else if (phaseIdx === 3) bar.classList.add(simData.isError ? 'phase-error' : 'phase-result');
+
+      document.getElementById('commentaryHeadline').textContent = item.headline;
+      document.getElementById('commentaryBody').textContent = item.body;
+      const badge = document.getElementById('commentaryPhaseBadge');
+      badge.textContent = `🎙 ${item.badge}（點階段可跳轉）`;
+      badge.className = `pane-badge${phaseIdx === 2 && !simData.isError ? ' warn' : (simData.isError && phaseIdx >= 2 ? ' err' : '')}`;
+
+      document.querySelectorAll('.phase-pill').forEach(btn => {
+        const idx = parseInt(btn.dataset.cphase, 10);
+        let cls = 'phase-pill';
+        if (idx === phaseIdx) {
+          if (idx === 2) cls += simData.isError ? ' active-error' : ' active-impact';
+          else if (idx === 3) cls += simData.isError ? ' active-error' : ' active-result';
+          else cls += ' active';
+        }
+        btn.className = cls;
+      });
+    }
+
     function updateScrubberUI() {
       if (!simData) return;
       const scrubber = document.getElementById('timelineScrubber');
@@ -4642,6 +4962,7 @@
         pill.textContent = simData.isError ? '❌ 吃轉失誤軌跡' : `✅ ${simData.strategy.name}`;
         pill.className = `status-pill ${simData.isError ? 'error' : 'success'}`;
       }
+      updateCommentaryBar();
     }
 
     function rebuildAndReset() {
@@ -4913,6 +5234,29 @@
     document.getElementById('btnLayoutTriple').addEventListener('click', () => setStageLayout('triple'));
     document.getElementById('btnLayoutBehind').addEventListener('click', () => setStageLayout('behind'));
     document.getElementById('btnLayoutSplit').addEventListener('click', () => setStageLayout('split'));
+
+    document.getElementById('btnToggleCommentary').addEventListener('click', () => {
+      state.showCommentary = !state.showCommentary;
+      updateToggleStyles();
+      if (state.showCommentary) updateCommentaryBar(true);
+    });
+
+    document.querySelectorAll('.phase-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!simData || isQuizHidingSpoilers()) return;
+        const idx = parseInt(btn.dataset.cphase, 10);
+        const phases = buildCommentaryPhases();
+        if (!phases[idx]) return;
+        state.isPlaying = false;
+        state.impactPauseRemaining = 0;
+        state.currentTime = phases[idx].seekTime;
+        state.hasPausedAtImpact = state.currentTime >= simData.impactTime;
+        updateToggleStyles();
+        updateScrubberUI();
+        updateCommentaryBar(true);
+        drawAllViews();
+      });
+    });
 
     // Behind-Player 3D Camera Controls (Sliders, Presets, Mouse/Touch Drag Pan, Wheel & Pinch Zoom)
     function setBehindCam(dist, latX, height, preset = 'custom') {
