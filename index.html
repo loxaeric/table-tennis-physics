@@ -48,17 +48,17 @@
     }
 
     .app-container {
-      max-width: 1480px;
+      max-width: 1720px;
       margin: 0 auto;
-      padding: 12px 14px 32px;
+      padding: 10px 12px 28px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
     @media (min-width: 640px) {
       .app-container {
-        padding: 16px 20px 36px;
+        padding: 12px 16px 32px;
       }
     }
 
@@ -72,12 +72,127 @@
 
     @media (min-width: 640px) {
       .card {
-        padding: 16px 18px;
+        padding: 14px 16px;
       }
     }
 
     .hidden {
       display: none !important;
+    }
+
+    /* Full-Width Compact App Topbar */
+    .app-topbar {
+      padding: 10px 14px;
+    }
+
+    .app-topbar .stage-header {
+      margin-bottom: 0;
+    }
+
+    /* 2-Column Workspace Layout (Main Stage Left + Sticky Controls Sidebar Right) */
+    .workspace-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+    }
+
+    .workspace-main {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .workspace-sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .desktop-only-btn {
+      display: none;
+    }
+
+    @media (min-width: 1024px) {
+      .desktop-only-btn {
+        display: inline-flex;
+      }
+
+      .workspace-layout {
+        grid-template-columns: minmax(0, 1fr) 360px;
+      }
+
+      .workspace-layout.sidebar-collapsed {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .workspace-layout.sidebar-collapsed .workspace-sidebar {
+        display: none;
+      }
+
+      .workspace-sidebar {
+        position: sticky;
+        top: 12px;
+        max-height: calc(100vh - 24px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #334155 transparent;
+        padding-right: 2px;
+      }
+
+      .workspace-sidebar::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      .workspace-sidebar::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      .workspace-sidebar::-webkit-scrollbar-thumb {
+        background: rgba(71, 85, 105, 0.7);
+        border-radius: 999px;
+      }
+
+      .workspace-sidebar::-webkit-scrollbar-thumb:hover {
+        background: rgba(100, 116, 139, 0.9);
+      }
+
+      .workspace-sidebar .card {
+        padding: 13px 14px;
+      }
+    }
+
+    @media (min-width: 1280px) {
+      .workspace-layout {
+        grid-template-columns: minmax(0, 1fr) 396px;
+      }
+    }
+
+    .sidebar-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 9px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sidebar-hint {
+      font-size: 11px;
+      color: var(--text-sub);
+      font-weight: 600;
     }
 
     /* Top Header & Global Toolbar */
@@ -86,26 +201,26 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       margin-bottom: 12px;
     }
 
     .title-group {
       display: flex;
       align-items: center;
-      gap: 11px;
+      gap: 10px;
     }
 
     .title-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 11px;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
       background: var(--sky-bg);
       border: 1px solid rgba(56, 189, 248, 0.32);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
+      font-size: 19px;
       flex-shrink: 0;
     }
 
@@ -344,19 +459,19 @@
 
     @media (min-width: 1024px) {
       .canvas-box {
-        height: 380px;
+        height: 360px;
       }
       .stage-grid.layout-triple #behindPane .canvas-box {
         height: 100%;
-        min-height: 492px;
+        min-height: 446px;
         flex: 1;
       }
       .stage-grid.layout-triple #sidePane .canvas-box,
       .stage-grid.layout-triple #topPane .canvas-box {
-        height: 222px;
+        height: 214px;
       }
       .stage-grid.layout-behind #behindPane .canvas-box {
-        height: 480px;
+        height: 472px;
       }
     }
 
@@ -421,22 +536,23 @@
     .behind-cam-controls {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 6px 12px;
-      padding: 8px 11px;
+      gap: 6px 8px;
+      padding: 7px 10px;
       background: rgba(10, 16, 30, 0.98);
       border-top: 1px solid var(--border);
     }
 
     @media (min-width: 640px) {
       .behind-cam-controls {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
     }
 
     .cam-slider-item {
       display: flex;
       align-items: center;
-      gap: 7px;
+      min-width: 0;
+      gap: 5px;
       font-size: 11px;
       color: var(--text-sub);
       font-weight: 700;
@@ -446,19 +562,22 @@
     .cam-slider-item label {
       white-space: nowrap;
       color: #cbd5e1;
-      min-width: 30px;
+      min-width: 24px;
+      flex-shrink: 0;
     }
 
     .cam-slider-item input[type="range"] {
-      flex: 1;
-      min-width: 60px;
+      flex: 1 1 0;
+      width: 100%;
+      min-width: 0;
       accent-color: var(--sky);
       cursor: pointer;
       height: 5px;
     }
 
     .cam-slider-val {
-      min-width: 44px;
+      min-width: 34px;
+      flex-shrink: 0;
       text-align: right;
       color: var(--sky);
       font-size: 10.5px;
@@ -490,6 +609,71 @@
       align-items: center;
       gap: 10px;
       font-weight: 700;
+    }
+
+    /* Behind-Player 3D Color Legend */
+    .behind-legend-bar {
+      justify-content: flex-start;
+      gap: 5px 10px;
+      padding: 7px 11px;
+      background: rgba(8, 13, 25, 0.98);
+      line-height: 1.45;
+    }
+
+    .behind-legend-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #94a3b8;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(26, 39, 64, 0.85);
+      border: 1px solid rgba(55, 74, 105, 0.7);
+      white-space: nowrap;
+    }
+
+    .bl-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .bl-line {
+      display: inline-block;
+      width: 13px;
+      height: 3px;
+      border-radius: 99px;
+      flex-shrink: 0;
+    }
+
+    .bl-dash {
+      display: inline-block;
+      width: 14px;
+      height: 0;
+      border-top: 2px dashed #fbbf24;
+      flex-shrink: 0;
+    }
+
+    .bl-paddle-red,
+    .bl-paddle-blk {
+      display: inline-block;
+      width: 8px;
+      height: 10px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .bl-paddle-red {
+      background: #e11d48;
+      border: 1px solid rgba(251, 113, 133, 0.65);
+    }
+
+    .bl-paddle-blk {
+      background: #1e293b;
+      border: 1px solid #64748b;
     }
 
     .td-tags {
@@ -1303,13 +1487,141 @@
       color: #e2e8f0;
       line-height: 1.6;
     }
+
+    /* Compact Sidebar Overrides on Desktop (>= 1024px) */
+    @media (min-width: 1024px) {
+      .workspace-sidebar .section-label {
+        font-size: 11.5px;
+        margin-bottom: 6px;
+        flex-wrap: wrap;
+        gap: 4px 6px;
+      }
+
+      .workspace-sidebar .ball-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+      }
+
+      .workspace-sidebar .ball-btn {
+        padding: 7px 9px;
+        border-radius: 9px;
+      }
+
+      .workspace-sidebar .ball-name {
+        font-size: 12.5px;
+      }
+
+      .workspace-sidebar .ball-badge {
+        font-size: 9.5px;
+        padding: 1px 5px;
+      }
+
+      .workspace-sidebar .ball-sub {
+        font-size: 10px;
+        margin-top: 2px;
+      }
+
+      .workspace-sidebar .sidespin-bar {
+        margin-top: 9px;
+        padding: 9px 10px;
+        gap: 6px;
+      }
+
+      .workspace-sidebar .sidespin-btns {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+
+      .workspace-sidebar .toggle-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        margin-top: 10px;
+        padding-top: 10px;
+      }
+
+      .workspace-sidebar .toggle-box {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+
+      .workspace-sidebar .opt-btn {
+        font-size: 11.5px;
+        padding: 6px 7px;
+      }
+
+      .workspace-sidebar .opt-btn.align-left {
+        padding: 7px 9px;
+      }
+
+      .workspace-sidebar .strategy-panel {
+        margin-top: 10px;
+        padding-top: 10px;
+        gap: 7px;
+      }
+
+      .workspace-sidebar .strategy-grid {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+
+      .workspace-sidebar .strategy-card-btn {
+        padding: 9px 11px;
+        gap: 4px;
+      }
+
+      .workspace-sidebar .strat-name {
+        font-size: 12.5px;
+      }
+
+      .workspace-sidebar .strat-meta {
+        font-size: 11px;
+      }
+
+      .workspace-sidebar .quiz-panel {
+        gap: 10px;
+      }
+
+      .workspace-sidebar .quiz-top {
+        padding-bottom: 8px;
+      }
+
+      .workspace-sidebar .quiz-step-grid {
+        grid-template-columns: 1fr;
+        gap: 9px;
+      }
+
+      .workspace-sidebar .quiz-box {
+        padding: 10px 11px;
+        gap: 8px;
+      }
+
+      .workspace-sidebar .quiz-cue-box {
+        padding: 9px 11px;
+        font-size: 12px;
+      }
+
+      /* Keep coaching cards readable beside sidebar (2 cols until very wide or sidebar collapsed) */
+      .workspace-main .coach-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .workspace-layout.sidebar-collapsed .workspace-main .coach-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    @media (min-width: 1560px) {
+      .workspace-main .coach-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
   </style>
 </head>
 <body>
   <div class="app-container">
 
-    <!-- 1. TOP STAGE & DUAL-VIEW ANIMATION -->
-    <section class="card">
+    <!-- 0. TOP APPLICATION BAR -->
+    <header class="card app-topbar">
       <div class="stage-header">
         <div class="title-group">
           <div class="title-icon">🏓</div>
@@ -1337,331 +1649,360 @@
           </div>
 
           <button id="btnToggleCommentary" class="btn btn-primary" title="隨動畫階段同步顯示球種判讀、策略與揮拍解說">🎙 解說：開</button>
+          <button id="btnToggleSidebar" class="btn btn-primary desktop-only-btn" title="展開或收合右側選項控制欄">◧ 側欄：開</button>
 
           <div id="liveStatusPill" class="status-pill">準備就緒</div>
         </div>
       </div>
+    </header>
 
-      <!-- Multi-View Synchronized Canvas Stage -->
-      <div id="stageGrid" class="stage-grid layout-triple">
-        <!-- Behind-Player 3D Perspective Pane (Three.js WebGL + Canvas fallback) -->
-        <div id="behindPane" class="viewport-pane">
-          <div class="pane-bar">
-            <span class="pane-title">③ 我方視角（Three.js 真 3D）</span>
-            <div class="pane-ctrls">
-              <button id="btnBehindDragMode" class="mini-btn active" title="切換左鍵拖曳行為（平移或 360° 旋轉）">✋ 拖曳：平移</button>
-              <button id="btnBehindGhost" class="mini-btn" title="切換球拍實心或半透明檢視紅面觸球">拍面：實心</button>
-              <button id="btnBehindPresetStd" class="mini-btn active">標準</button>
-              <button id="btnBehindPresetLow" class="mini-btn">低平</button>
-              <button id="btnBehindPresetSide" class="mini-btn">側看拍面</button>
-              <button id="btnBehindPresetNear" class="mini-btn">近檯</button>
-              <button id="btnBehindReset" class="mini-btn">↺ 重設</button>
+    <!-- 1. TWO-COLUMN WORKSPACE: LEFT STAGE + RIGHT CONTROLS SIDEBAR -->
+    <div id="workspaceLayout" class="workspace-layout">
+      <main class="workspace-main">
+        <!-- 1A. MULTI-VIEW ANIMATION STAGE, COMMENTARY & PLAYBACK -->
+        <section id="stageCard" class="card">
+          <!-- Multi-View Synchronized Canvas Stage -->
+          <div id="stageGrid" class="stage-grid layout-triple">
+            <!-- Behind-Player 3D Perspective Pane (Three.js WebGL + Canvas fallback) -->
+            <div id="behindPane" class="viewport-pane">
+              <div class="pane-bar">
+                <span class="pane-title">③ 我方視角（Three.js 真 3D）</span>
+                <div class="pane-ctrls">
+                  <button id="btnBehindDragMode" class="mini-btn active" title="切換左鍵拖曳行為（平移或 360° 旋轉）">✋ 拖曳：平移</button>
+                  <button id="btnBehindGhost" class="mini-btn" title="切換球拍實心或半透明檢視紅面觸球">拍面：實心</button>
+                  <button id="btnBehindPresetStd" class="mini-btn active">標準</button>
+                  <button id="btnBehindPresetLow" class="mini-btn">低平</button>
+                  <button id="btnBehindPresetSide" class="mini-btn">側看拍面</button>
+                  <button id="btnBehindPresetNear" class="mini-btn">近檯</button>
+                  <button id="btnBehindReset" class="mini-btn">↺ 重設</button>
+                </div>
+              </div>
+              <div id="behindCanvasBox" class="canvas-box behind-canvas-box">
+                <canvas id="behindCanvas"></canvas>
+                <div id="behindThreeMount"></div>
+                <div id="behindHudPill" class="behind-hud-pill">左手視角（左＝正手・右＝反手）｜左鍵平移・右鍵旋轉・滾輪縮放</div>
+                <div id="behindEngineBadge" class="behind-engine-badge">WebGL 3D 載入中...</div>
+              </div>
+              <div class="behind-cam-controls" aria-label="我方背後視角鏡頭控制">
+                <div class="cam-slider-item">
+                  <label for="rngBehindDist">遠近</label>
+                  <input id="rngBehindDist" type="range" min="0.55" max="3.60" step="0.05" value="1.65" />
+                  <span id="valBehindDist" class="cam-slider-val">1.65m</span>
+                </div>
+                <div class="cam-slider-item">
+                  <label for="rngBehindLat">左右</label>
+                  <input id="rngBehindLat" type="range" min="-1.20" max="1.20" step="0.04" value="0.00" />
+                  <span id="valBehindLat" class="cam-slider-val">中路</span>
+                </div>
+                <div class="cam-slider-item">
+                  <label for="rngBehindHeight">上下</label>
+                  <input id="rngBehindHeight" type="range" min="0.12" max="1.55" step="0.03" value="0.62" />
+                  <span id="valBehindHeight" class="cam-slider-val">0.62m</span>
+                </div>
+              </div>
+              <div id="behindLegendBar" class="pane-footer behind-legend-bar" aria-label="我方 3D 視角線條與箭頭圖例">
+                <span class="behind-legend-title">3D 圖例</span>
+                <span class="bl-item" style="color:#7dd3fc;"><i class="bl-line" style="background:#38bdf8;"></i>藍線：來球（含檯面投影）</span>
+                <span class="bl-item" style="color:#fde68a;"><i class="bl-dash"></i>黃虛線：未接二跳</span>
+                <span class="bl-item" style="color:#fdba74;"><i class="bl-line" style="background:#fb923c;"></i>橘線：正確回擊</span>
+                <span class="bl-item" style="color:#fda4af;"><i class="bl-line" style="background:#fb7185;"></i>紅線：吃轉失誤</span>
+                <span class="bl-item" style="color:#f8fafc;">→ 白箭頭：拍面法線（正面朝向）</span>
+                <span class="bl-item" style="color:#6ee7b7;">→ 綠箭頭：揮拍方向（失誤為紅）</span>
+                <span class="bl-item" style="color:#fde68a;">→ 黃箭頭：對手發球側切</span>
+                <span class="bl-item" style="color:#fdba74;">◎ 橘環：目標落點</span>
+                <span class="bl-item"><i class="bl-paddle-red"></i>紅面＝正面／<i class="bl-paddle-blk"></i>黑面＝背面</span>
+              </div>
+            </div>
+
+            <!-- Side View Pane -->
+            <div id="sidePane" class="viewport-pane">
+              <div class="pane-bar">
+                <span class="pane-title">① 側視物理視角（弧線・拍面・揮拍）</span>
+                <div class="pane-ctrls">
+                  <button id="btnCamOverview" class="mini-btn active">全景</button>
+                  <button id="btnCamCloseup" class="mini-btn">擊球特寫</button>
+                </div>
+              </div>
+              <div class="canvas-box">
+                <canvas id="sideCanvas"></canvas>
+              </div>
+              <div class="pane-footer">
+                <div class="legend-inline">
+                  <span style="color:#38bdf8;">● 藍線：來球</span>
+                  <span style="color:#fbbf24;">┄ 黃虛線：未接二跳</span>
+                  <span style="color:#fb923c;">● 橘線：策略回擊</span>
+                  <span style="color:#fb7185;">● 紅線：吃轉失誤</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Top-Down Tactical View Pane -->
+            <div id="topPane" class="viewport-pane">
+              <div class="pane-bar">
+                <span class="pane-title">② 俯視戰術視角</span>
+                <div class="pane-ctrls">
+                  <span id="topViewYawBadge" class="pane-badge">拍面 |（0°）</span>
+                  <button id="btnToggleVectors" class="mini-btn active">三力向量：開</button>
+                  <button id="btnToggleZones" class="mini-btn active">分區：開</button>
+                </div>
+              </div>
+              <div class="canvas-box">
+                <canvas id="topCanvas"></canvas>
+              </div>
+              <div class="pane-footer">
+                <div id="topViewTags" class="td-tags"></div>
+                <span style="font-weight:700;">
+                  <span style="color:#ffffff;">白＝正向彈力N</span>｜<span style="color:#f472b6;">粉＝旋轉摩擦f</span>｜<span style="color:#fb923c;">橘＝出球合力R</span>
+                </span>
+              </div>
             </div>
           </div>
-          <div id="behindCanvasBox" class="canvas-box behind-canvas-box">
-            <canvas id="behindCanvas"></canvas>
-            <div id="behindThreeMount"></div>
-            <div id="behindHudPill" class="behind-hud-pill">左手視角（左＝正手・右＝反手）｜左鍵平移・右鍵旋轉・滾輪縮放</div>
-            <div id="behindEngineBadge" class="behind-engine-badge">WebGL 3D 載入中...</div>
-          </div>
-          <div class="behind-cam-controls" aria-label="我方背後視角鏡頭控制">
-            <div class="cam-slider-item">
-              <label for="rngBehindDist">遠近</label>
-              <input id="rngBehindDist" type="range" min="0.55" max="3.60" step="0.05" value="1.65" />
-              <span id="valBehindDist" class="cam-slider-val">1.65m</span>
+
+          <!-- Live Synchronized Commentary Bar -->
+          <div id="commentaryBar" class="commentary-bar" aria-live="polite">
+            <div class="commentary-head">
+              <div class="commentary-phases">
+                <button data-cphase="0" class="phase-pill active">① 判讀球種與球路</button>
+                <button data-cphase="1" class="phase-pill">② 彈跳長短與腳步</button>
+                <button data-cphase="2" class="phase-pill">③ 拍面角度與揮拍</button>
+                <button data-cphase="3" class="phase-pill">④ 回球落點與戰術</button>
+              </div>
+              <span id="commentaryPhaseBadge" class="pane-badge">🎙 同步解說中（點階段可跳轉）</span>
             </div>
-            <div class="cam-slider-item">
-              <label for="rngBehindLat">左右</label>
-              <input id="rngBehindLat" type="range" min="-1.20" max="1.20" step="0.04" value="0.00" />
-              <span id="valBehindLat" class="cam-slider-val">中路</span>
-            </div>
-            <div class="cam-slider-item">
-              <label for="rngBehindHeight">上下</label>
-              <input id="rngBehindHeight" type="range" min="0.12" max="1.55" step="0.03" value="0.62" />
-              <span id="valBehindHeight" class="cam-slider-val">0.62m</span>
+            <div class="commentary-content">
+              <div id="commentaryHeadline" class="commentary-headline"></div>
+              <div id="commentaryBody" class="commentary-body"></div>
             </div>
           </div>
-        </div>
 
-        <!-- Side View Pane -->
-        <div id="sidePane" class="viewport-pane">
-          <div class="pane-bar">
-            <span class="pane-title">① 側視物理視角（弧線・拍面・揮拍）</span>
-            <div class="pane-ctrls">
-              <button id="btnCamOverview" class="mini-btn active">全景</button>
-              <button id="btnCamCloseup" class="mini-btn">擊球特寫</button>
+          <!-- Playback & Slow-Motion Controls -->
+          <div class="playback-bar">
+            <div class="playback-top">
+              <div class="btn-row">
+                <button id="btnPlayPause" class="btn btn-primary">⏸ 暫停</button>
+                <button id="btnReplay" class="btn">↺ 重播</button>
+                <button id="btnJumpImpact" class="btn">⚡ 跳至觸球瞬間</button>
+              </div>
+              <div class="btn-row">
+                <span class="speed-label">慢動作倍速：</span>
+                <button data-speed="0.15" class="speed-btn">0.15x</button>
+                <button data-speed="0.3" class="speed-btn active">0.3x</button>
+                <button data-speed="0.5" class="speed-btn">0.5x</button>
+                <button data-speed="1.0" class="speed-btn">1.0x</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="scrubber-wrap">
+                <input id="timelineScrubber" type="range" min="0" max="1000" value="0" class="scrubber" />
+                <div id="scrubberImpactMarker" class="impact-marker" style="left:50%;" title="觸球瞬間"></div>
+              </div>
+              <div class="scrubber-meta">
+                <span>0%（對方出手）</span>
+                <span id="scrubberTimeLabel" class="scrubber-time">0.00s / 0.00s（可拖曳逐格檢視）</span>
+                <span>100%（回擊落點）</span>
+              </div>
+            </div>
+
+            <div class="checkbox-row">
+              <label class="chk-label">
+                <input id="chkAutoPause" type="checkbox" checked />
+                <span>觸球瞬間自動停頓 0.8 秒</span>
+              </label>
+              <label class="chk-label">
+                <input id="chkGhost" type="checkbox" checked />
+                <span>顯示未接球二跳虛線</span>
+              </label>
+              <label class="chk-label">
+                <input id="chkAnnotations" type="checkbox" checked />
+                <span>顯示旋轉方向、拍面角與腳步箭頭</span>
+              </label>
             </div>
           </div>
-          <div class="canvas-box">
-            <canvas id="sideCanvas"></canvas>
+        </section>
+
+        <!-- 1B. DYNAMIC COACHING & PHYSICS EXPLANATION PANEL -->
+        <section id="coachingCard" class="card">
+          <div class="coach-head">
+            <h2 id="coachTitle" class="coach-title">側下旋球 × 短球｜亮拍側修擺短</h2>
+            <span id="coachSpinBadge" class="coach-badge">側視 ↺ 逆時針下旋｜俯視順時針 ↻</span>
           </div>
-          <div class="pane-footer">
-            <div class="legend-inline">
-              <span style="color:#38bdf8;">● 藍線：來球</span>
-              <span style="color:#fbbf24;">┄ 黃虛線：未接二跳</span>
-              <span style="color:#fb923c;">● 橘線：策略回擊</span>
-              <span style="color:#fb7185;">● 紅線：吃轉失誤</span>
+
+          <div class="coach-grid">
+            <div class="info-card">
+              <div class="info-kicker kicker-cyan">① 旋轉特性與對手動作判讀</div>
+              <div id="infoIncomingTitle" class="info-title"></div>
+              <div id="infoServeCue" class="info-chips"></div>
+              <p id="infoIncomingDesc" class="info-desc"></p>
+            </div>
+
+            <div class="info-card">
+              <div class="info-kicker kicker-orange">② 回擊拍面角度與揮拍動作</div>
+              <div id="infoTechTitle" class="info-title"></div>
+              <div id="infoTechMeta" class="info-chips"></div>
+              <p id="infoTechDesc" class="info-desc"></p>
+            </div>
+
+            <div class="info-card">
+              <div class="info-kicker kicker-amber">③ 方向落點、正反手與腳步站位</div>
+              <div id="infoFootworkTitle" class="info-title"></div>
+              <div id="infoFootworkMeta" class="info-chips"></div>
+              <p id="infoFootworkDesc" class="info-desc"></p>
+            </div>
+
+            <div class="info-card">
+              <div id="infoPrincipleHeader" class="info-kicker kicker-emerald">④ 戰術要點與物理原理</div>
+              <div id="infoPrincipleTitle" class="info-title"></div>
+              <p id="infoPrincipleDesc" class="info-desc"></p>
             </div>
           </div>
-        </div>
+        </section>
+      </main>
 
-        <!-- Top-Down Tactical View Pane -->
-        <div id="topPane" class="viewport-pane">
-          <div class="pane-bar">
-            <span class="pane-title">② 俯視戰術視角</span>
-            <div class="pane-ctrls">
-              <span id="topViewYawBadge" class="pane-badge">拍面 |（0°）</span>
-              <button id="btnToggleVectors" class="mini-btn active">三力向量：開</button>
-              <button id="btnToggleZones" class="mini-btn active">分區：開</button>
+      <!-- 2. RIGHT STICKY CONTROLS & QUIZ SIDEBAR -->
+      <aside id="workspaceSidebar" class="workspace-sidebar" aria-label="訓練選項與測驗控制面板">
+        <!-- 2A. STUDY MODE CONTROLS -->
+        <section id="studyControlsCard" class="card">
+          <div class="sidebar-header-row">
+            <span class="sidebar-title">⚙️ 來球與回擊設定</span>
+            <span class="sidebar-hint">即時連動示範動圖</span>
+          </div>
+
+          <div class="section-label">
+            <span>1. 選擇來球球種（6 大實戰球性）</span>
+            <span style="font-weight:600; color:var(--text-muted);">預設對手為右手持拍</span>
+          </div>
+          <div id="ballTypeButtons" class="ball-grid"></div>
+
+          <!-- Sidespin Serve Name & Direction Bar -->
+          <div id="sidespinBar" class="sidespin-bar disabled">
+            <div class="section-label" style="margin:0;">
+              <span>側旋方向與發球對照</span>
+              <span id="sidespinHintBadge" class="lock-badge">目前球種無側旋</span>
+            </div>
+            <div class="sidespin-btns">
+              <button id="btnSideCW" class="opt-btn align-left" disabled></button>
+              <button id="btnSideCCW" class="opt-btn align-left" disabled></button>
             </div>
           </div>
-          <div class="canvas-box">
-            <canvas id="topCanvas"></canvas>
-          </div>
-          <div class="pane-footer">
-            <div id="topViewTags" class="td-tags"></div>
-            <span style="font-weight:700;">
-              <span style="color:#ffffff;">白＝正向彈力N</span>｜<span style="color:#f472b6;">粉＝旋轉摩擦f</span>｜<span style="color:#fb923c;">橘＝出球合力R</span>
-            </span>
-          </div>
-        </div>
-      </div>
 
-      <!-- Live Synchronized Commentary Bar -->
-      <div id="commentaryBar" class="commentary-bar" aria-live="polite">
-        <div class="commentary-head">
-          <div class="commentary-phases">
-            <button data-cphase="0" class="phase-pill active">① 判讀球種與球路</button>
-            <button data-cphase="1" class="phase-pill">② 彈跳長短與腳步</button>
-            <button data-cphase="2" class="phase-pill">③ 拍面角度與揮拍</button>
-            <button data-cphase="3" class="phase-pill">④ 回球落點與戰術</button>
-          </div>
-          <span id="commentaryPhaseBadge" class="pane-badge">🎙 同步解說中（點階段可跳轉）</span>
-        </div>
-        <div class="commentary-content">
-          <div id="commentaryHeadline" class="commentary-headline"></div>
-          <div id="commentaryBody" class="commentary-body"></div>
-        </div>
-      </div>
+          <!-- Length, Placement, Incoming Line, Mode -->
+          <div class="toggle-grid">
+            <div class="toggle-box">
+              <div class="toggle-box-head">
+                <span class="section-label" style="margin:0;">2. 長短球設定</span>
+                <span id="lengthLockBadge" class="lock-badge hidden">急長球鎖定為長球</span>
+              </div>
+              <div class="triple-btns">
+                <button id="btnLengthShort" class="opt-btn">短球<br><span style="font-size:10px;font-weight:600;">二跳不出台</span></button>
+                <button id="btnLengthHalf" class="opt-btn">半出台<br><span style="font-size:10px;font-weight:600;">壓端線邊</span></button>
+                <button id="btnLengthLong" class="opt-btn active-sky">長球<br><span style="font-size:10px;font-weight:600;">一跳出台</span></button>
+              </div>
+            </div>
 
-      <!-- Playback & Slow-Motion Controls -->
-      <div class="playback-bar">
-        <div class="playback-top">
-          <div class="btn-row">
-            <button id="btnPlayPause" class="btn btn-primary">⏸ 暫停</button>
-            <button id="btnReplay" class="btn">↺ 重播</button>
-            <button id="btnJumpImpact" class="btn">⚡ 跳至觸球瞬間</button>
-          </div>
-          <div class="btn-row">
-            <span class="speed-label">慢動作倍速：</span>
-            <button data-speed="0.15" class="speed-btn">0.15x</button>
-            <button data-speed="0.3" class="speed-btn active">0.3x</button>
-            <button data-speed="0.5" class="speed-btn">0.5x</button>
-            <button data-speed="1.0" class="speed-btn">1.0x</button>
-          </div>
-        </div>
+            <div class="toggle-box">
+              <div class="toggle-box-head">
+                <span class="section-label" style="margin:0;">3. 來球落點（我方方向）</span>
+                <span id="handednessTag" class="lock-badge">左手視角</span>
+              </div>
+              <div class="triple-btns">
+                <button id="btnPlaceFH" class="opt-btn">正手位</button>
+                <button id="btnPlaceMid" class="opt-btn active-teal">中路追身</button>
+                <button id="btnPlaceBH" class="opt-btn">反手位</button>
+              </div>
+            </div>
 
-        <div>
-          <div class="scrubber-wrap">
-            <input id="timelineScrubber" type="range" min="0" max="1000" value="0" class="scrubber" />
-            <div id="scrubberImpactMarker" class="impact-marker" style="left:50%;" title="觸球瞬間"></div>
-          </div>
-          <div class="scrubber-meta">
-            <span>0%（對方出手）</span>
-            <span id="scrubberTimeLabel" class="scrubber-time">0.00s / 0.00s（可拖曳逐格檢視）</span>
-            <span>100%（回擊落點）</span>
-          </div>
-        </div>
+            <div class="toggle-box">
+              <div class="toggle-box-head">
+                <span class="section-label" style="margin:0;">4. 來球路線與情境</span>
+              </div>
+              <div class="pair-btns">
+                <button id="btnModeServe" class="opt-btn active-sky">發球（左先彈）</button>
+                <button id="btnModeRally" class="opt-btn">對打（直接過網）</button>
+              </div>
+              <div class="pair-btns">
+                <button id="btnLineCross" class="opt-btn active-teal">斜線來球</button>
+                <button id="btnLineStraight" class="opt-btn">直線來球</button>
+              </div>
+            </div>
 
-        <div class="checkbox-row">
-          <label class="chk-label">
-            <input id="chkAutoPause" type="checkbox" checked />
-            <span>觸球瞬間自動停頓 0.8 秒</span>
-          </label>
-          <label class="chk-label">
-            <input id="chkGhost" type="checkbox" checked />
-            <span>顯示未接球二跳虛線</span>
-          </label>
-          <label class="chk-label">
-            <input id="chkAnnotations" type="checkbox" checked />
-            <span>顯示旋轉方向、拍面角與腳步箭頭</span>
-          </label>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2A. STUDY MODE CONTROLS -->
-    <section id="studyControlsCard" class="card">
-      <div class="section-label">
-        <span>1. 選擇來球球種（6 大實戰球性）</span>
-        <span style="font-weight:600; color:var(--text-muted);">預設假設對手為常見右手持拍，可對照上方俯視圖發球方向</span>
-      </div>
-      <div id="ballTypeButtons" class="ball-grid"></div>
-
-      <!-- Sidespin Serve Name & Direction Bar -->
-      <div id="sidespinBar" class="sidespin-bar disabled">
-        <div class="section-label" style="margin:0;">
-          <span>側旋方向與實戰發球對照（選擇「側上旋」或「側下旋」時啟用）</span>
-          <span id="sidespinHintBadge" class="lock-badge">目前球種無側旋</span>
-        </div>
-        <div class="sidespin-btns">
-          <button id="btnSideCW" class="opt-btn align-left" disabled></button>
-          <button id="btnSideCCW" class="opt-btn align-left" disabled></button>
-        </div>
-      </div>
-
-      <!-- Length, Placement, Incoming Line, Mode -->
-      <div class="toggle-grid">
-        <div class="toggle-box">
-          <div class="toggle-box-head">
-            <span class="section-label" style="margin:0;">2. 長短球設定</span>
-            <span id="lengthLockBadge" class="lock-badge hidden">急長球鎖定為長球</span>
-          </div>
-          <div class="triple-btns">
-            <button id="btnLengthShort" class="opt-btn">短球<br><span style="font-size:10px;font-weight:600;">二跳不出台</span></button>
-            <button id="btnLengthHalf" class="opt-btn">半出台<br><span style="font-size:10px;font-weight:600;">壓端線邊</span></button>
-            <button id="btnLengthLong" class="opt-btn active-sky">長球<br><span style="font-size:10px;font-weight:600;">一跳出台</span></button>
-          </div>
-        </div>
-
-        <div class="toggle-box">
-          <div class="toggle-box-head">
-            <span class="section-label" style="margin:0;">3. 來球落點（我方方向）</span>
-            <span id="handednessTag" class="lock-badge">左手視角</span>
-          </div>
-          <div class="triple-btns">
-            <button id="btnPlaceFH" class="opt-btn">正手位</button>
-            <button id="btnPlaceMid" class="opt-btn active-teal">中路追身</button>
-            <button id="btnPlaceBH" class="opt-btn">反手位</button>
-          </div>
-        </div>
-
-        <div class="toggle-box">
-          <div class="toggle-box-head">
-            <span class="section-label" style="margin:0;">4. 來球路線與情境</span>
-          </div>
-          <div class="pair-btns">
-            <button id="btnModeServe" class="opt-btn active-sky">發球（左先彈）</button>
-            <button id="btnModeRally" class="opt-btn">對打（直接過網）</button>
-          </div>
-          <div class="pair-btns">
-            <button id="btnLineCross" class="opt-btn active-teal">斜線來球</button>
-            <button id="btnLineStraight" class="opt-btn">直線來球</button>
-          </div>
-        </div>
-
-        <div class="toggle-box">
-          <div class="toggle-box-head">
-            <span class="section-label" style="margin:0;">5. 回球目標落點（反擊方向）</span>
-          </div>
-          <div class="pair-btns">
-            <button id="btnTargetAuto" class="opt-btn active-amber">策略預設</button>
-            <button id="btnTargetOppBH" class="opt-btn">壓對手反手</button>
-          </div>
-          <div class="pair-btns">
-            <button id="btnTargetOppMid" class="opt-btn">追身中路</button>
-            <button id="btnTargetOppFH" class="opt-btn">調動對手正手</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Multi-Strategy Selector -->
-      <div class="strategy-panel">
-        <div class="strategy-head">
-          <span class="section-label" style="margin:0;">6. 選擇回擊策略（點選立即切換上方示範動圖與拍面動作）</span>
-          <span id="strategyCountHint" style="font-size:11.5px; color:var(--text-sub); font-weight:700;">含多套實戰回擊＋吃轉失誤對照</span>
-        </div>
-        <div id="strategyButtons" class="strategy-grid"></div>
-      </div>
-    </section>
-
-    <!-- 2B. QUIZ MODE PANEL -->
-    <section id="quizPanelCard" class="card quiz-panel hidden">
-      <div class="quiz-top">
-        <div>
-          <h2 class="coach-title">🎯 接發球實戰判讀測驗</h2>
-          <p class="title-sub">先觀察上方來球動圖（高度、落地速度、空中拐向與是否出台），再判讀來球並選出回擊策略！</p>
-        </div>
-        <div class="quiz-stats">
-          <span id="quizScorePill" class="stat-pill">答對 0 / 0</span>
-          <span id="quizStreakPill" class="stat-pill">連勝 0</span>
-          <button id="btnQuizNew" class="btn">🎲 換一題</button>
-        </div>
-      </div>
-
-      <div id="quizCueBox" class="quiz-cue-box"></div>
-
-      <div class="quiz-step-grid">
-        <div class="quiz-box">
-          <div class="section-label" style="margin:0;">步驟 A：判讀這顆發球的球種與長短</div>
-          <div id="quizBallTypeChoices" class="triple-btns"></div>
-          <div id="quizLengthChoices" class="triple-btns">
-            <button data-qlen="short" class="opt-btn">短球（不出台）</button>
-            <button data-qlen="half" class="opt-btn">半出台（壓端線）</button>
-            <button data-qlen="long" class="opt-btn">長球（一跳出台）</button>
-          </div>
-          <div id="quizSideWrap" class="hidden" style="display:flex; flex-direction:column; gap:6px;">
-            <span class="section-label" style="margin:0;">側旋方向判讀：</span>
-            <div class="pair-btns">
-              <button data-qside="cw" class="opt-btn">俯視順時針 ↻（正手順旋）</button>
-              <button data-qside="ccw" class="opt-btn">俯視逆時針 ↺（逆旋／勾手）</button>
+            <div class="toggle-box">
+              <div class="toggle-box-head">
+                <span class="section-label" style="margin:0;">5. 回球目標落點（反擊方向）</span>
+              </div>
+              <div class="pair-btns">
+                <button id="btnTargetAuto" class="opt-btn active-amber">策略預設</button>
+                <button id="btnTargetOppBH" class="opt-btn">壓對手反手</button>
+              </div>
+              <div class="pair-btns">
+                <button id="btnTargetOppMid" class="opt-btn">追身中路</button>
+                <button id="btnTargetOppFH" class="opt-btn">調動對手正手</button>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="quiz-box">
-          <div class="section-label" style="margin:0;">步驟 B：選擇你的實戰回擊策略（將實際演出結果動圖）</div>
-          <div id="quizStrategyChoices" class="quiz-choice-list"></div>
-          <div class="btn-row" style="margin-top:4px;">
-            <button id="btnQuizSubmit" class="btn btn-emerald">✅ 確認出拍並播放結果動圖</button>
-            <button id="btnQuizNext" class="btn btn-primary hidden">下一題 ➔</button>
-            <button id="btnQuizInspect" class="btn hidden">📖 切回學習模式拆解此球</button>
+          <!-- Multi-Strategy Selector -->
+          <div class="strategy-panel">
+            <div class="strategy-head">
+              <span class="section-label" style="margin:0;">6. 選擇回擊策略（點選立即切換示範動圖）</span>
+              <span id="strategyCountHint" style="font-size:11px; color:var(--text-sub); font-weight:700;">含多套實戰回擊＋吃轉失誤對照</span>
+            </div>
+            <div id="strategyButtons" class="strategy-grid"></div>
           </div>
-        </div>
-      </div>
+        </section>
 
-      <div id="quizResultBanner" class="quiz-result-banner hidden">
-        <div id="quizResultTitle" class="quiz-result-title"></div>
-        <div id="quizResultBody" class="quiz-result-body"></div>
-      </div>
-    </section>
+        <!-- 2B. QUIZ MODE PANEL -->
+        <section id="quizPanelCard" class="card quiz-panel hidden">
+          <div class="quiz-top">
+            <div>
+              <h2 class="coach-title">🎯 接發球實戰判讀測驗</h2>
+              <p class="title-sub">先觀察來球動圖（高度、落地速度、空中拐向與是否出台），再判讀來球並選出回擊策略！</p>
+            </div>
+            <div class="quiz-stats">
+              <span id="quizScorePill" class="stat-pill">答對 0 / 0</span>
+              <span id="quizStreakPill" class="stat-pill">連勝 0</span>
+              <button id="btnQuizNew" class="btn">🎲 換一題</button>
+            </div>
+          </div>
 
-    <!-- 3. DYNAMIC COACHING & PHYSICS EXPLANATION PANEL -->
-    <section id="coachingCard" class="card">
-      <div class="coach-head">
-        <h2 id="coachTitle" class="coach-title">側下旋球 × 短球｜亮拍側修擺短</h2>
-        <span id="coachSpinBadge" class="coach-badge">側視 ↺ 逆時針下旋｜俯視順時針 ↻</span>
-      </div>
+          <div id="quizCueBox" class="quiz-cue-box"></div>
 
-      <div class="coach-grid">
-        <div class="info-card">
-          <div class="info-kicker kicker-cyan">① 旋轉特性與對手動作判讀</div>
-          <div id="infoIncomingTitle" class="info-title"></div>
-          <div id="infoServeCue" class="info-chips"></div>
-          <p id="infoIncomingDesc" class="info-desc"></p>
-        </div>
+          <div class="quiz-step-grid">
+            <div class="quiz-box">
+              <div class="section-label" style="margin:0;">步驟 A：判讀這顆發球的球種與長短</div>
+              <div id="quizBallTypeChoices" class="triple-btns"></div>
+              <div id="quizLengthChoices" class="triple-btns">
+                <button data-qlen="short" class="opt-btn">短球（不出台）</button>
+                <button data-qlen="half" class="opt-btn">半出台（壓端線）</button>
+                <button data-qlen="long" class="opt-btn">長球（一跳出台）</button>
+              </div>
+              <div id="quizSideWrap" class="hidden" style="display:flex; flex-direction:column; gap:6px;">
+                <span class="section-label" style="margin:0;">側旋方向判讀：</span>
+                <div class="pair-btns">
+                  <button data-qside="cw" class="opt-btn">俯視順時針 ↻（正手順旋）</button>
+                  <button data-qside="ccw" class="opt-btn">俯視逆時針 ↺（逆旋／勾手）</button>
+                </div>
+              </div>
+            </div>
 
-        <div class="info-card">
-          <div class="info-kicker kicker-orange">② 回擊拍面角度與揮拍動作</div>
-          <div id="infoTechTitle" class="info-title"></div>
-          <div id="infoTechMeta" class="info-chips"></div>
-          <p id="infoTechDesc" class="info-desc"></p>
-        </div>
+            <div class="quiz-box">
+              <div class="section-label" style="margin:0;">步驟 B：選擇你的實戰回擊策略（將實際演出結果動圖）</div>
+              <div id="quizStrategyChoices" class="quiz-choice-list"></div>
+              <div class="btn-row" style="margin-top:4px;">
+                <button id="btnQuizSubmit" class="btn btn-emerald">✅ 確認出拍並播放結果動圖</button>
+                <button id="btnQuizNext" class="btn btn-primary hidden">下一題 ➔</button>
+                <button id="btnQuizInspect" class="btn hidden">📖 切回學習模式拆解此球</button>
+              </div>
+            </div>
+          </div>
 
-        <div class="info-card">
-          <div class="info-kicker kicker-amber">③ 方向落點、正反手與腳步站位</div>
-          <div id="infoFootworkTitle" class="info-title"></div>
-          <div id="infoFootworkMeta" class="info-chips"></div>
-          <p id="infoFootworkDesc" class="info-desc"></p>
-        </div>
-
-        <div class="info-card">
-          <div id="infoPrincipleHeader" class="info-kicker kicker-emerald">④ 戰術要點與物理原理</div>
-          <div id="infoPrincipleTitle" class="info-title"></div>
-          <p id="infoPrincipleDesc" class="info-desc"></p>
-        </div>
-      </div>
-    </section>
+          <div id="quizResultBanner" class="quiz-result-banner hidden">
+            <div id="quizResultTitle" class="quiz-result-title"></div>
+            <div id="quizResultBody" class="quiz-result-body"></div>
+          </div>
+        </section>
+      </aside>
+    </div>
   </div>
 
   <script>
@@ -1715,6 +2056,7 @@
       showTopVectors: true,
       showCourtZones: true,
       showCommentary: true,
+      sidebarOpen: true,
       currentTime: 0,
       impactPauseRemaining: 0,
       hasPausedAtImpact: false,
@@ -5147,6 +5489,14 @@
       btnComm.textContent = state.showCommentary ? '🎙 解說：開' : '🎙 解說：關';
       document.getElementById('commentaryBar').classList.toggle('hidden', !state.showCommentary || isQuizHidingSpoilers());
 
+      const wsLayout = document.getElementById('workspaceLayout');
+      if (wsLayout) wsLayout.classList.toggle('sidebar-collapsed', !state.sidebarOpen);
+      const btnSidebar = document.getElementById('btnToggleSidebar');
+      if (btnSidebar) {
+        btnSidebar.className = `btn desktop-only-btn${state.sidebarOpen ? ' btn-primary' : ''}`;
+        btnSidebar.textContent = state.sidebarOpen ? '◧ 側欄：開' : '◧ 側欄：收合';
+      }
+
       // Length buttons
       document.getElementById('lengthLockBadge').classList.toggle('hidden', !isFastLong);
       document.getElementById('btnLengthShort').disabled = isFastLong;
@@ -5651,13 +6001,30 @@
     /*************************************************************************
      * 8. EVENT LISTENERS & MAIN ANIMATION LOOP
      *************************************************************************/
+    function setSidebarOpen(open) {
+      state.sidebarOpen = open;
+      updateToggleStyles();
+      requestAnimationFrame(() => {
+        resizeCanvases();
+        drawAllViews();
+      });
+    }
+
     document.getElementById('btnAppStudy').addEventListener('click', () => {
       state.appMode = 'study';
       rebuildAndReset();
     });
     document.getElementById('btnAppQuiz').addEventListener('click', () => {
+      const needResize = !state.sidebarOpen;
       state.appMode = 'quiz';
+      state.sidebarOpen = true;
       startNewQuizQuestion();
+      if (needResize) {
+        requestAnimationFrame(() => {
+          resizeCanvases();
+          drawAllViews();
+        });
+      }
     });
 
     document.getElementById('btnHandLeft').addEventListener('click', () => {
@@ -5693,6 +6060,10 @@
       state.showCommentary = !state.showCommentary;
       updateToggleStyles();
       if (state.showCommentary) updateCommentaryBar(true);
+    });
+
+    document.getElementById('btnToggleSidebar').addEventListener('click', () => {
+      setSidebarOpen(!state.sidebarOpen);
     });
 
     document.querySelectorAll('.phase-pill').forEach(btn => {
