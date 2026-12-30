@@ -369,6 +369,55 @@
       cursor: grabbing;
     }
 
+    #behindThreeMount {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+    }
+
+    #behindThreeMount canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    .behind-hud-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 4;
+      pointer-events: none;
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+      background: rgba(10, 16, 30, 0.78);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(55, 74, 105, 0.8);
+      border-radius: 7px;
+      padding: 4px 10px;
+      max-width: calc(100% - 20px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .behind-engine-badge {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      z-index: 4;
+      pointer-events: none;
+      font-size: 10px;
+      font-weight: 700;
+      color: #7dd3fc;
+      background: rgba(10, 16, 30, 0.75);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 6px;
+      padding: 2px 7px;
+    }
+
     .behind-cam-controls {
       display: grid;
       grid-template-columns: 1fr;
@@ -1295,19 +1344,25 @@
 
       <!-- Multi-View Synchronized Canvas Stage -->
       <div id="stageGrid" class="stage-grid layout-triple">
-        <!-- Behind-Player 3D Perspective Pane -->
+        <!-- Behind-Player 3D Perspective Pane (Three.js WebGL + Canvas fallback) -->
         <div id="behindPane" class="viewport-pane">
           <div class="pane-bar">
-            <span class="pane-title">③ 我方視角（背後 3D｜可拖曳平移・滾輪縮放）</span>
+            <span class="pane-title">③ 我方視角（Three.js 真 3D）</span>
             <div class="pane-ctrls">
+              <button id="btnBehindDragMode" class="mini-btn active" title="切換左鍵拖曳行為（平移或 360° 旋轉）">✋ 拖曳：平移</button>
+              <button id="btnBehindGhost" class="mini-btn" title="切換球拍實心或半透明檢視紅面觸球">拍面：實心</button>
               <button id="btnBehindPresetStd" class="mini-btn active">標準</button>
-              <button id="btnBehindPresetLow" class="mini-btn">低平看網</button>
-              <button id="btnBehindPresetNear" class="mini-btn">近檯特寫</button>
+              <button id="btnBehindPresetLow" class="mini-btn">低平</button>
+              <button id="btnBehindPresetSide" class="mini-btn">側看拍面</button>
+              <button id="btnBehindPresetNear" class="mini-btn">近檯</button>
               <button id="btnBehindReset" class="mini-btn">↺ 重設</button>
             </div>
           </div>
           <div id="behindCanvasBox" class="canvas-box behind-canvas-box">
             <canvas id="behindCanvas"></canvas>
+            <div id="behindThreeMount"></div>
+            <div id="behindHudPill" class="behind-hud-pill">左手視角（左＝正手・右＝反手）｜左鍵平移・右鍵旋轉・滾輪縮放</div>
+            <div id="behindEngineBadge" class="behind-engine-badge">WebGL 3D 載入中...</div>
           </div>
           <div class="behind-cam-controls" aria-label="我方背後視角鏡頭控制">
             <div class="cam-slider-item">
@@ -1638,7 +1693,10 @@
         dist: 1.65,              // meters behind our endline (x = 2.74 + dist)
         latX: 0.0,               // meters left (-) to right (+) from our perspective (eye.z = -latX)
         height: 0.62,            // meters above tabletop
-        preset: 'std'            // 'std' | 'low' | 'near' | 'custom'
+        orbitYawDeg: 0,          // azimuth orbit angle around table (-165..+165 deg)
+        dragMode: 'pan',         // 'pan' | 'orbit'
+        paddleGhost: false,      // solid 3D layered paddle vs semi-transparent
+        preset: 'std'            // 'std' | 'low' | 'side34' | 'near' | 'custom'
       },
       ballType: 'sideback',
       sidespinDir: 'cw',         // 'cw' (俯視順時針 ↻ 正手順旋) | 'ccw' (俯視逆時針 ↺ 逆旋轉/勾手)
@@ -3204,6 +3262,9 @@
         c.width = Math.max(1, Math.floor(rect.width * dpr));
         c.height = Math.max(1, Math.floor(rect.height * dpr));
       });
+      if (typeof threeBehind !== 'undefined' && threeBehind.ready) {
+        threeBehind.resize();
+      }
     }
 
     function drawAllViews() {
@@ -4049,56 +4110,704 @@
     }
 
     /*************************************************************************
-     * 5B. BEHIND-PLAYER 3D PERSPECTIVE VIEW (NO CHARACTER MODEL, PAN + ZOOM)
+     * 5B. BEHIND-PLAYER 3D PERSPECTIVE VIEW (THREE.JS WEBGL + CANVAS FALLBACK)
      *************************************************************************/
-    function createBehindCamera(W, H) {
-      const { dist, latX, height } = state.behindCam;
-      // Camera sits behind receiver endline (x = 2.74 + dist) looking toward -X across the net.
-      // From receiver's POV facing -X: +Z is LEFT, -Z is RIGHT => eye.z = -latX.
-      const eye = { x: TABLE_LENGTH + dist, y: height, z: -latX };
-      const target = {
-        x: 1.38,
-        y: Math.max(-0.08, height * 0.24 - 0.06),
-        z: -latX
-      };
+    const BALL_VIS_R_3D = 0.024;
+    const PADDLE_HALF_THICK_3D = 0.006;
 
-      const fx = target.x - eye.x;
-      const fy = target.y - eye.y;
-      const fz = target.z - eye.z;
+    function computeBehindEyeAndTarget() {
+      const { dist, latX, height, orbitYawDeg } = state.behindCam;
+      const pivotX = 1.95;
+      const pivotY = Math.max(0.02, height * 0.22 - 0.02);
+      const pivotZ = -latX;
+      const radialDist = Math.max(0.75, (TABLE_LENGTH + dist) - pivotX);
+      const azRad = (orbitYawDeg * Math.PI) / 180;
+
+      const eye = {
+        x: pivotX + Math.cos(azRad) * radialDist,
+        y: height,
+        z: pivotZ - Math.sin(azRad) * radialDist
+      };
+      const target = {
+        x: pivotX - 0.22 * Math.cos(azRad),
+        y: pivotY,
+        z: pivotZ
+      };
+      return { eye, target };
+    }
+
+    function computePaddlePose3D(t) {
+      const imp = simData.impactPoint;
+      const dt = t - simData.impactTime;
+      const span = simData.swingSpan;
+      const sv = simData.swingVec3D;
+
+      let swingProgress = 0;
+      if (dt < 0) swingProgress = Math.max(-1, dt / 0.18) * 0.72;
+      else swingProgress = Math.min(1, dt / 0.20) * 0.85;
+
+      const tiltRad = ((simData.paddleAngleDeg - 90) * Math.PI) / 180;
+      const yawRad = (simData.paddleYawDeg * Math.PI) / 180;
+      const cosT = Math.cos(tiltRad), sinT = Math.sin(tiltRad);
+      const cosY = Math.cos(yawRad), sinY = Math.sin(yawRad);
+
+      // Orthonormal paddle axes: n = red front normal, u = handle->tip up, w = horizontal blade width
+      const n = { x: -cosT * cosY, y: sinT, z: -cosT * sinY };
+      const u = { x: sinT * cosY,  y: cosT, z: sinT * sinY };
+      const w = { x: sinY,         y: 0,    z: -cosY };
+
+      // Exact tangent contact: red rubber front surface kisses ball at impact (zero gap, zero clip)
+      const contactOffset = BALL_VIS_R_3D + PADDLE_HALF_THICK_3D;
+      const baseX = imp.x - n.x * contactOffset;
+      const baseY = imp.y - n.y * contactOffset;
+      const baseZ = imp.z - n.z * contactOffset;
+
+      const pos = {
+        x: baseX + sv.dx * span * swingProgress,
+        y: baseY + sv.dy * span * swingProgress,
+        z: baseZ + sv.dz * span * swingProgress
+      };
+      const backPos = {
+        x: baseX - sv.dx * span * 0.65,
+        y: baseY - sv.dy * span * 0.65,
+        z: baseZ - sv.dz * span * 0.65
+      };
+      const followPos = {
+        x: baseX + sv.dx * span * 0.78,
+        y: baseY + sv.dy * span * 0.78,
+        z: baseZ + sv.dz * span * 0.78
+      };
+      return { pos, backPos, followPos, n, u, w, swingProgress };
+    }
+
+    // --- Three.js WebGL Engine for Behind-Player 3D View ---
+    const threeBehind = {
+      ready: false,
+      failed: false,
+      THREE: null,
+      renderer: null,
+      scene: null,
+      camera: null,
+      zoneCanvas: null,
+      zoneTex: null,
+      zoneMesh: null,
+      ballMesh: null,
+      paddleGroup: null,
+      paddleMats: {},
+      normalArrow: null,
+      swingArrow: null,
+      oppServeArrow: null,
+      rightBounceRing: null,
+      secondBounceRing: null,
+      targetRing: null,
+      dynamicGroup: null,
+      inTubeMesh: null,
+      inTubeMeta: null,
+      retTubeMesh: null,
+      retTubeMeta: null,
+      ghostLine: null,
+      inShadowLine: null,
+      retShadowLine: null,
+
+      async init() {
+        const mount = document.getElementById('behindThreeMount');
+        const badge = document.getElementById('behindEngineBadge');
+        if (!mount) return;
+        try {
+          let THREE;
+          try {
+            THREE = await import('./vendor/three.module.min.js');
+          } catch (_) {
+            THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js');
+          }
+          this.THREE = THREE;
+
+          const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          renderer.outputColorSpace = THREE.SRGBColorSpace;
+          mount.innerHTML = '';
+          mount.appendChild(renderer.domElement);
+          this.renderer = renderer;
+
+          const scene = new THREE.Scene();
+          scene.background = new THREE.Color('#070d1a');
+          scene.fog = new THREE.Fog('#070d1a', 6.5, 14);
+          this.scene = scene;
+
+          const camera = new THREE.PerspectiveCamera(46, 1.3, 0.05, 30);
+          this.camera = camera;
+
+          // Arena Lighting (crisp shadow on table + front/back paddle readability)
+          scene.add(new THREE.AmbientLight(0xdbeafe, 0.65));
+          scene.add(new THREE.HemisphereLight(0xf0f9ff, 0x0f172a, 0.55));
+
+          const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+          keyLight.position.set(1.6, 3.6, 0.9);
+          keyLight.castShadow = true;
+          keyLight.shadow.mapSize.width = 1024;
+          keyLight.shadow.mapSize.height = 1024;
+          keyLight.shadow.camera.near = 0.5;
+          keyLight.shadow.camera.far = 9;
+          keyLight.shadow.camera.left = -2.6;
+          keyLight.shadow.camera.right = 2.6;
+          keyLight.shadow.camera.top = 2.4;
+          keyLight.shadow.camera.bottom = -2.4;
+          keyLight.shadow.bias = -0.0005;
+          scene.add(keyLight);
+
+          const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.55);
+          rimLight.position.set(-1.5, 1.8, -1.8);
+          scene.add(rimLight);
+
+          this._buildStaticArena(THREE, scene);
+          this._buildBall(THREE, scene);
+          this._buildLayeredPaddle(THREE, scene);
+          this._buildHelpers(THREE, scene);
+
+          this.dynamicGroup = new THREE.Group();
+          scene.add(this.dynamicGroup);
+
+          this.ready = true;
+          document.getElementById('behindCanvas').style.visibility = 'hidden';
+          if (badge) badge.textContent = 'Three.js WebGL 3D';
+          this.resize();
+          if (simData) {
+            this.syncScenario();
+            this.render();
+          }
+        } catch (err) {
+          console.warn('Three.js WebGL unavailable, using Canvas 2D fallback:', err);
+          this.failed = true;
+          if (badge) badge.textContent = 'Canvas 3D 備援模式';
+          drawBehindView();
+        }
+      },
+
+      _buildStaticArena(THREE, scene) {
+        // Arena floor
+        const floor = new THREE.Mesh(
+          new THREE.PlaneGeometry(18, 18),
+          new THREE.MeshStandardMaterial({ color: 0x0b1222, roughness: 0.92, metalness: 0.05 })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        floor.position.set(1.37, -0.76, 0);
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // ITTF Blue Tabletop (2.74m x 0.03m x 1.525m, top surface at y = 0)
+        const tableTop = new THREE.Mesh(
+          new THREE.BoxGeometry(TABLE_LENGTH, 0.03, TABLE_WIDTH),
+          new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.52, metalness: 0.04 })
+        );
+        tableTop.position.set(TABLE_LENGTH / 2, -0.015, 0);
+        tableTop.receiveShadow = true;
+        tableTop.castShadow = true;
+        scene.add(tableTop);
+
+        // White lines on table top (y = 0.0012)
+        const lineMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+        const addStrip = (w, l, x, z, y = 0.0012) => {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), lineMat);
+          m.rotation.x = -Math.PI / 2;
+          m.position.set(x, y, z);
+          scene.add(m);
+        };
+        const lw = 0.018;
+        addStrip(TABLE_LENGTH, lw, TABLE_LENGTH / 2,  TABLE_WIDTH / 2 - lw / 2);
+        addStrip(TABLE_LENGTH, lw, TABLE_LENGTH / 2, -TABLE_WIDTH / 2 + lw / 2);
+        addStrip(lw, TABLE_WIDTH, lw / 2, 0);
+        addStrip(lw, TABLE_WIDTH, TABLE_LENGTH - lw / 2, 0);
+        const centerMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.55 });
+        const centerStrip = new THREE.Mesh(new THREE.PlaneGeometry(TABLE_LENGTH, 0.008), centerMat);
+        centerStrip.rotation.x = -Math.PI / 2;
+        centerStrip.position.set(TABLE_LENGTH / 2, 0.0013, 0);
+        scene.add(centerStrip);
+
+        // Undercarriage apron & 4 steel legs
+        const apron = new THREE.Mesh(
+          new THREE.BoxGeometry(TABLE_LENGTH - 0.14, 0.06, TABLE_WIDTH - 0.14),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 })
+        );
+        apron.position.set(TABLE_LENGTH / 2, -0.06, 0);
+        scene.add(apron);
+
+        const legMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.45 });
+        const legGeom = new THREE.BoxGeometry(0.055, 0.70, 0.055);
+        [[0.34, 0.60], [0.34, -0.60], [2.40, 0.60], [2.40, -0.60]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(legGeom, legMat);
+          leg.position.set(lx, -0.41, lz);
+          leg.castShadow = true;
+          scene.add(leg);
+        });
+
+        // Dynamic Tactical Court Zones Overlay (CanvasTexture plane at y = 0.0022)
+        const zCanvas = document.createElement('canvas');
+        zCanvas.width = 1024;
+        zCanvas.height = 512;
+        this.zoneCanvas = zCanvas;
+        const zTex = new THREE.CanvasTexture(zCanvas);
+        zTex.colorSpace = THREE.SRGBColorSpace;
+        this.zoneTex = zTex;
+        const zoneMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(TABLE_LENGTH - 0.036, TABLE_WIDTH - 0.036),
+          new THREE.MeshBasicMaterial({ map: zTex, transparent: true, depthWrite: false })
+        );
+        zoneMesh.rotation.x = -Math.PI / 2;
+        zoneMesh.position.set(TABLE_LENGTH / 2, 0.0022, 0);
+        scene.add(zoneMesh);
+        this.zoneMesh = zoneMesh;
+
+        // 3D Net Assembly (woven mesh CanvasTexture + white top tape + posts)
+        const netCanvas = document.createElement('canvas');
+        netCanvas.width = 512;
+        netCanvas.height = 64;
+        const nctx = netCanvas.getContext('2d');
+        nctx.fillStyle = 'rgba(15, 23, 42, 0.36)';
+        nctx.fillRect(0, 0, 512, 64);
+        nctx.strokeStyle = 'rgba(226, 232, 240, 0.42)';
+        nctx.lineWidth = 1.5;
+        for (let x = 0; x <= 512; x += 12) { nctx.beginPath(); nctx.moveTo(x, 0); nctx.lineTo(x, 64); nctx.stroke(); }
+        for (let y = 0; y <= 64; y += 12) { nctx.beginPath(); nctx.moveTo(0, y); nctx.lineTo(512, y); nctx.stroke(); }
+        const netTex = new THREE.CanvasTexture(netCanvas);
+        netTex.colorSpace = THREE.SRGBColorSpace;
+
+        const netW = TABLE_WIDTH + 0.28;
+        const netPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(netW, NET_HEIGHT - 0.012),
+          new THREE.MeshBasicMaterial({ map: netTex, transparent: true, side: THREE.DoubleSide, depthWrite: false })
+        );
+        netPlane.rotation.y = Math.PI / 2;
+        netPlane.position.set(NET_X, (NET_HEIGHT - 0.012) / 2, 0);
+        scene.add(netPlane);
+
+        const netTape = new THREE.Mesh(
+          new THREE.BoxGeometry(0.008, 0.015, netW),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 })
+        );
+        netTape.position.set(NET_X, NET_HEIGHT - 0.0075, 0);
+        netTape.castShadow = true;
+        scene.add(netTape);
+
+        const postMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.35 });
+        const postGeom = new THREE.CylinderGeometry(0.009, 0.009, NET_HEIGHT + 0.03, 12);
+        [netW / 2, -netW / 2].forEach(pz => {
+          const post = new THREE.Mesh(postGeom, postMat);
+          post.position.set(NET_X, (NET_HEIGHT + 0.01) / 2, pz);
+          scene.add(post);
+        });
+      },
+
+      _buildBall(THREE, scene) {
+        const bCanvas = document.createElement('canvas');
+        bCanvas.width = 256;
+        bCanvas.height = 128;
+        const bctx = bCanvas.getContext('2d');
+        bctx.fillStyle = '#ffffff';
+        bctx.fillRect(0, 0, 256, 128);
+        // Bold equatorial & meridian orange stripes so 3D spin axis is clearly visible!
+        bctx.fillStyle = '#f97316';
+        bctx.fillRect(0, 56, 256, 16);
+        bctx.fillStyle = '#0f172a';
+        bctx.fillRect(60, 0, 8, 128);
+        bctx.fillRect(188, 0, 8, 128);
+        const bTex = new THREE.CanvasTexture(bCanvas);
+        bTex.colorSpace = THREE.SRGBColorSpace;
+
+        const ball = new THREE.Mesh(
+          new THREE.SphereGeometry(BALL_VIS_R_3D, 28, 20),
+          new THREE.MeshStandardMaterial({ map: bTex, roughness: 0.28, metalness: 0.05 })
+        );
+        ball.castShadow = true;
+        scene.add(ball);
+        this.ballMesh = ball;
+      },
+
+      _buildLayeredPaddle(THREE, scene) {
+        // Real 3D multi-layer paddle in local frame: +Z = RED FRONT hitting face, -Z = BLACK BACK, -Y = handle
+        const group = new THREE.Group();
+        const bladeShape = new THREE.Shape();
+        bladeShape.absellipse(0, 0, 0.076, 0.084, 0, Math.PI * 2, false, 0);
+
+        const extrude = (depth, zStart) => {
+          const g = new THREE.ExtrudeGeometry(bladeShape, { depth, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 2, curveSegments: 28 });
+          g.translate(0, 0, zStart);
+          return g;
+        };
+
+        const redMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.36, metalness: 0.05 });
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.58, metalness: 0.02 });
+        const blackMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.44, metalness: 0.08 });
+        const handleMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.62 });
+        this.paddleMats = { redMat, woodMat, blackMat, handleMat };
+
+        const woodCore = new THREE.Mesh(extrude(0.005, -0.0025), woodMat);
+        const redFront = new THREE.Mesh(extrude(0.003,  0.0025), redMat);
+        const blackBack = new THREE.Mesh(extrude(0.003, -0.0055), blackMat);
+        woodCore.castShadow = true;
+        redFront.castShadow = true;
+        blackBack.castShadow = true;
+        group.add(woodCore, redFront, blackBack);
+
+        // Throat badge on RED front rubber so front face is unmistakably recognizable
+        const frontBadge = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.064, 0.015),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a })
+        );
+        frontBadge.position.set(0, -0.058, 0.0065);
+        group.add(frontBadge);
+
+        // Flared wood handle extending along -Y
+        const handleGeom = new THREE.CylinderGeometry(0.014, 0.019, 0.105, 14);
+        handleGeom.scale(1.0, 1.0, 0.72);
+        const handle = new THREE.Mesh(handleGeom, handleMat);
+        handle.position.set(0, -0.128, 0);
+        handle.castShadow = true;
+        group.add(handle);
+
+        scene.add(group);
+        this.paddleGroup = group;
+      },
+
+      _buildHelpers(THREE, scene) {
+        this.normalArrow = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 0.22, 0xffffff, 0.048, 0.026);
+        this.swingArrow = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(), 0.30, 0x34d399, 0.055, 0.032);
+        this.oppServeArrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, -1), new THREE.Vector3(), 0.34, 0xfbbf24, 0.065, 0.038);
+        scene.add(this.normalArrow, this.swingArrow, this.oppServeArrow);
+
+        const makeRing = (innerR, outerR, color, opacity = 0.85) => {
+          const m = new THREE.Mesh(
+            new THREE.RingGeometry(innerR, outerR, 28),
+            new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false })
+          );
+          m.rotation.x = -Math.PI / 2;
+          m.position.y = 0.004;
+          scene.add(m);
+          return m;
+        };
+        this.rightBounceRing = makeRing(0.032, 0.052, 0x38bdf8, 0.9);
+        this.secondBounceRing = makeRing(0.030, 0.048, 0xfbbf24, 0.85);
+        this.targetRing = makeRing(0.085, 0.125, 0xfb923c, 0.85);
+      },
+
+      _redrawZoneTexture() {
+        if (!this.zoneCanvas || !this.zoneTex) return;
+        const c = this.zoneCanvas;
+        const ctx = c.getContext('2d');
+        const W = c.width, H = c.height;
+        const isLeft = state.handedness === 'left';
+        ctx.clearRect(0, 0, W, H);
+        if (!state.showCourtZones) {
+          this.zoneTex.needsUpdate = true;
+          return;
+        }
+
+        const thirdH = H / 3;
+        // Texture mapping: x=0..W -> world x=0..2.74; y=0..H -> world z=-0.7625..+0.7625
+        // So top band (y=0..thirdH) is -Z (Right side from behind POV: Left-Handed BH / Right-Handed FH)
+        // Bottom band (y=2*thirdH..H) is +Z (Left side from behind POV: Left-Handed FH / Right-Handed BH)
+        const topColor = isLeft ? 'rgba(56, 189, 248, 0.16)' : 'rgba(52, 211, 153, 0.18)';
+        const botColor = isLeft ? 'rgba(52, 211, 153, 0.18)' : 'rgba(56, 189, 248, 0.16)';
+        ctx.fillStyle = topColor;
+        ctx.fillRect(W / 2, 0, W / 2, thirdH);
+        ctx.fillStyle = botColor;
+        ctx.fillRect(W / 2, thirdH * 2, W / 2, thirdH);
+
+        // Highlight active receiving zone
+        let activeY = thirdH;
+        if (state.placement === 'fh') activeY = isLeft ? thirdH * 2 : 0;
+        else if (state.placement === 'bh') activeY = isLeft ? 0 : thirdH * 2;
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.18)';
+        ctx.fillRect(W / 2, activeY, W / 2, thirdH);
+
+        // Dashed dividers
+        ctx.save();
+        ctx.setLineDash([12, 10]);
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.34)';
+        ctx.lineWidth = 2;
+        [thirdH, thirdH * 2].forEach(y => {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        });
+        ctx.restore();
+
+        // Upright labels rotated -90 deg so they read right-side-up from behind-receiver POV
+        const drawRotatedLabel = (text, tx, ty, color, size = 28) => {
+          ctx.save();
+          ctx.translate(tx, ty);
+          ctx.rotate(-Math.PI / 2);
+          ctx.font = `800 ${size}px sans-serif`;
+          ctx.fillStyle = color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, 0, 0);
+          ctx.restore();
+        };
+
+        // Receiver half labels near our endline (x ≈ 0.90*W)
+        drawRotatedLabel(isLeft ? '反手區 (BH)' : '正手區 (FH)', W * 0.90, thirdH * 0.5, isLeft ? '#7dd3fc' : '#6ee7b7', 26);
+        drawRotatedLabel('中路', W * 0.90, thirdH * 1.5, 'rgba(241, 245, 249, 0.82)', 26);
+        drawRotatedLabel(isLeft ? '正手區 (FH)' : '反手區 (BH)', W * 0.90, thirdH * 2.5, isLeft ? '#6ee7b7' : '#7dd3fc', 26);
+
+        // Opponent half subtle labels near opponent endline
+        drawRotatedLabel('對手反手', W * 0.12, thirdH * 0.5, 'rgba(226, 232, 240, 0.65)', 22);
+        drawRotatedLabel('對手中路', W * 0.12, thirdH * 1.5, 'rgba(226, 232, 240, 0.55)', 22);
+        drawRotatedLabel('對手正手', W * 0.12, thirdH * 2.5, 'rgba(226, 232, 240, 0.65)', 22);
+
+        this.zoneTex.needsUpdate = true;
+      },
+
+      _clearDynamic() {
+        if (!this.dynamicGroup) return;
+        while (this.dynamicGroup.children.length > 0) {
+          const obj = this.dynamicGroup.children.pop();
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) obj.material.dispose();
+        }
+        this.inTubeMesh = null;
+        this.retTubeMesh = null;
+        this.ghostLine = null;
+        this.inShadowLine = null;
+        this.retShadowLine = null;
+      },
+
+      _buildTube(THREE, pts, radius, colorHex, emissiveHex) {
+        if (pts.length < 2) return null;
+        // Deduplicate consecutive identical points so CatmullRomCurve3 never gets NaN tangents
+        const clean = [pts[0]];
+        for (let i = 1; i < pts.length; i++) {
+          if (pts[i].distanceToSquared(clean[clean.length - 1]) > 1e-6) clean.push(pts[i]);
+        }
+        if (clean.length < 2) return null;
+        const curve = new THREE.CatmullRomCurve3(clean);
+        const tubSegs = Math.min(180, Math.max(24, clean.length));
+        const radSegs = 8;
+        const geom = new THREE.TubeGeometry(curve, tubSegs, radius, radSegs, false);
+        const mat = new THREE.MeshStandardMaterial({
+          color: colorHex,
+          emissive: emissiveHex,
+          emissiveIntensity: 0.35,
+          roughness: 0.35
+        });
+        const mesh = new THREE.Mesh(geom, mat);
+        this.dynamicGroup.add(mesh);
+        return { mesh, tubSegs, radSegs };
+      },
+
+      syncScenario() {
+        if (!this.ready || !simData) return;
+        const THREE = this.THREE;
+        this._clearDynamic();
+        this._redrawZoneTexture();
+
+        // Build incoming trajectory tube (0 .. impactIndex)
+        const inPts = [];
+        const inShadowPts = [];
+        const stepIn = Math.max(1, Math.floor(simData.impactIndex / 140));
+        for (let i = 0; i <= simData.impactIndex; i += stepIn) {
+          const f = simData.frames[i];
+          inPts.push(new THREE.Vector3(f.x, f.y, f.z));
+          if (f.x >= 0 && f.x <= TABLE_LENGTH && Math.abs(f.z) <= TABLE_WIDTH / 2) {
+            inShadowPts.push(new THREE.Vector3(f.x, 0.0035, f.z));
+          }
+        }
+        const fImp = simData.frames[simData.impactIndex];
+        inPts.push(new THREE.Vector3(fImp.x, fImp.y, fImp.z));
+        const inRes = this._buildTube(THREE, inPts, 0.0052, 0x38bdf8, 0x0284c7);
+        if (inRes) { this.inTubeMesh = inRes.mesh; this.inTubeMeta = inRes; }
+
+        if (inShadowPts.length >= 2) {
+          const g = new THREE.BufferGeometry().setFromPoints(inShadowPts);
+          const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.32 }));
+          this.dynamicGroup.add(l);
+          this.inShadowLine = l;
+        }
+
+        // Build return trajectory tube (impactIndex .. end)
+        const retPts = [];
+        const retCount = simData.frames.length - 1 - simData.impactIndex;
+        const stepRet = Math.max(1, Math.floor(retCount / 140));
+        for (let i = simData.impactIndex; i < simData.frames.length; i += stepRet) {
+          const f = simData.frames[i];
+          retPts.push(new THREE.Vector3(f.x, f.y, f.z));
+        }
+        const fLast = simData.frames[simData.frames.length - 1];
+        retPts.push(new THREE.Vector3(fLast.x, fLast.y, fLast.z));
+        const retColor = simData.isError ? 0xfb7185 : 0xfb923c;
+        const retEmissive = simData.isError ? 0xbe123c : 0xc2410c;
+        const retRes = this._buildTube(THREE, retPts, 0.0052, retColor, retEmissive);
+        if (retRes) { this.retTubeMesh = retRes.mesh; this.retTubeMeta = retRes; }
+
+        // Build ghost dashed second-bounce trajectory
+        if (simData.ghostFrames.length >= 2) {
+          const gPts = simData.ghostFrames.filter((_, i) => i % 2 === 0).map(f => new THREE.Vector3(f.x, f.y, f.z));
+          if (gPts.length >= 2) {
+            const gGeom = new THREE.BufferGeometry().setFromPoints(gPts);
+            const gLine = new THREE.Line(gGeom, new THREE.LineDashedMaterial({ color: 0xfbbf24, dashSize: 0.055, gapSize: 0.035 }));
+            gLine.computeLineDistances();
+            this.dynamicGroup.add(gLine);
+            this.ghostLine = gLine;
+          }
+        }
+
+        // Position static rings
+        const rb = simData.rightBouncePoint;
+        this.rightBounceRing.position.set(rb.x, 0.004, rb.z);
+        if (simData.secondBouncePoint) {
+          this.secondBounceRing.position.set(simData.secondBouncePoint.x, 0.004, simData.secondBouncePoint.z);
+        }
+        this.targetRing.position.set(simData.retTargetPoint.x, 0.004, simData.retTargetPoint.z);
+
+        // Opponent serve cue 3D yellow arrow
+        if (simData.isServe && simData.hasSide) {
+          this.oppServeArrow.visible = true;
+          this.oppServeArrow.position.set(-0.08, 0.28, simData.startZ + simData.sideSign * 0.17);
+          this.oppServeArrow.setDirection(new THREE.Vector3(0, 0, -simData.sideSign));
+        } else {
+          this.oppServeArrow.visible = false;
+        }
+      },
+
+      resize() {
+        if (!this.ready || !this.renderer) return;
+        const box = document.getElementById('behindCanvasBox');
+        if (!box) return;
+        const rect = box.getBoundingClientRect();
+        if (rect.width < 4 || rect.height < 4) return;
+        this.renderer.setSize(rect.width, rect.height, false);
+        this.camera.aspect = rect.width / rect.height;
+        this.camera.updateProjectionMatrix();
+      },
+
+      render() {
+        if (!this.ready || !simData) return;
+        const THREE = this.THREE;
+        const hideSpoilers = isQuizHidingSpoilers();
+        const { frame, idx } = getFrameAtTime(state.currentTime);
+
+        // Camera update
+        const { eye, target } = computeBehindEyeAndTarget();
+        this.camera.position.set(eye.x, eye.y, eye.z);
+        this.camera.lookAt(target.x, target.y, target.z);
+
+        // Update ball position & exact 3D spin rotation
+        this.ballMesh.position.set(frame.x, Math.max(BALL_VIS_R_3D, frame.y), frame.z);
+        this.ballMesh.rotation.set(0, -frame.sideTheta, -frame.theta, 'YXZ');
+
+        // Animate incoming & return tubes via zero-allocation setDrawRange
+        if (this.inTubeMesh && this.inTubeMeta) {
+          const fracIn = Math.min(1, idx / Math.max(1, simData.impactIndex));
+          const segs = Math.floor(fracIn * this.inTubeMeta.tubSegs);
+          this.inTubeMesh.geometry.setDrawRange(0, segs * this.inTubeMeta.radSegs * 6);
+        }
+        if (this.retTubeMesh && this.retTubeMeta) {
+          this.retTubeMesh.visible = !hideSpoilers && idx > simData.impactIndex;
+          if (this.retTubeMesh.visible) {
+            const retLen = Math.max(1, simData.frames.length - 1 - simData.impactIndex);
+            const fracRet = Math.min(1, (idx - simData.impactIndex) / retLen);
+            const segs = Math.floor(fracRet * this.retTubeMeta.tubSegs);
+            this.retTubeMesh.geometry.setDrawRange(0, segs * this.retTubeMeta.radSegs * 6);
+          }
+        }
+
+        // Toggle ghost, rings, zones
+        if (this.ghostLine) this.ghostLine.visible = !hideSpoilers && state.showGhost;
+        this.rightBounceRing.visible = idx >= simData.rightBounceIndex;
+        this.secondBounceRing.visible = !hideSpoilers && state.showGhost && (simData.isShort || simData.isHalf) && !!simData.secondBouncePoint;
+        this.targetRing.visible = !hideSpoilers && !simData.isError;
+        if (this.zoneMesh) this.zoneMesh.visible = state.showCourtZones;
+
+        // 3D Layered Paddle pose (exact right-handed basis det=+1: X=-w, Y=u, Z=n)
+        this.paddleGroup.visible = !hideSpoilers;
+        if (!hideSpoilers) {
+          const pose = computePaddlePose3D(state.currentTime);
+          this.paddleGroup.position.set(pose.pos.x, pose.pos.y, pose.pos.z);
+
+          const xAxis = new THREE.Vector3(-pose.w.x, -pose.w.y, -pose.w.z);
+          const yAxis = new THREE.Vector3( pose.u.x,  pose.u.y,  pose.u.z);
+          const zAxis = new THREE.Vector3( pose.n.x,  pose.n.y,  pose.n.z);
+          const rotMat = new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis);
+          this.paddleGroup.quaternion.setFromRotationMatrix(rotMat);
+
+          // Solid vs semi-transparent X-ray paddle toggle
+          const ghost = state.behindCam.paddleGhost;
+          ['redMat', 'woodMat', 'blackMat'].forEach(k => {
+            const m = this.paddleMats[k];
+            m.transparent = ghost;
+            m.opacity = ghost ? 0.48 : 1.0;
+            m.depthWrite = !ghost;
+          });
+
+          // Normal vector protruding from RED front surface + 3D swing arrow
+          this.normalArrow.visible = state.showAnnotations;
+          this.swingArrow.visible = state.showAnnotations;
+          if (state.showAnnotations) {
+            this.normalArrow.position.set(
+              pose.pos.x + pose.n.x * 0.007,
+              pose.pos.y + pose.n.y * 0.007,
+              pose.pos.z + pose.n.z * 0.007
+            );
+            this.normalArrow.setDirection(new THREE.Vector3(pose.n.x, pose.n.y, pose.n.z).normalize());
+
+            const sDir = new THREE.Vector3(
+              pose.followPos.x - pose.backPos.x,
+              pose.followPos.y - pose.backPos.y,
+              pose.followPos.z - pose.backPos.z
+            );
+            const sLen = sDir.length();
+            if (sLen > 0.02) {
+              this.swingArrow.position.set(pose.backPos.x, pose.backPos.y, pose.backPos.z);
+              this.swingArrow.setDirection(sDir.normalize());
+              this.swingArrow.setLength(sLen, Math.min(0.06, sLen * 0.28), 0.03);
+              this.swingArrow.setColor(simData.isError ? 0xf43f5e : 0x34d399);
+            } else {
+              this.swingArrow.visible = false;
+            }
+          }
+        } else {
+          this.normalArrow.visible = false;
+          this.swingArrow.visible = false;
+        }
+
+        // Update HUD pill text
+        const isLeft = state.handedness === 'left';
+        const orbitStr = Math.abs(state.behindCam.orbitYawDeg) >= 2
+          ? `｜視角旋轉 ${state.behindCam.orbitYawDeg > 0 ? '右' : '左'}${Math.round(Math.abs(state.behindCam.orbitYawDeg))}°`
+          : '';
+        const modeHint = state.behindCam.dragMode === 'orbit' ? '左鍵旋轉・右鍵平移' : '左鍵平移・右鍵旋轉';
+        const hud = document.getElementById('behindHudPill');
+        if (hud) {
+          hud.textContent = `${isLeft ? '左手視角（左＝正手・右＝反手）' : '右手視角（左＝反手・右＝正手）'}${orbitStr}｜${modeHint}・滾輪縮放`;
+        }
+
+        this.renderer.render(this.scene, this.camera);
+      }
+    };
+
+    // --- Canvas 2D Fallback Renderer (used only if WebGL is unavailable, with exact plane-normal occlusion fix!) ---
+    function createBehindCamera(W, H) {
+      const { eye, target } = computeBehindEyeAndTarget();
+      const fx = target.x - eye.x, fy = target.y - eye.y, fz = target.z - eye.z;
       const fLen = Math.hypot(fx, fy, fz) || 1;
       const fwd = { x: fx / fLen, y: fy / fLen, z: fz / fLen };
-
-      // right = normalize(fwd x worldUp(0,1,0)) = (-fwd.z, 0, fwd.x)
-      const rx = -fwd.z;
-      const rz = fwd.x;
+      const rx = -fwd.z, rz = fwd.x;
       const rLen = Math.hypot(rx, rz) || 1;
       const right = { x: rx / rLen, y: 0, z: rz / rLen };
-
-      // up = right x fwd
       const up = {
         x: right.y * fwd.z - right.z * fwd.y,
         y: right.z * fwd.x - right.x * fwd.z,
         z: right.x * fwd.y - right.y * fwd.x
       };
-
       const fovScale = Math.min(W, H) * 0.96;
 
       function project(wx, wy, wz) {
-        const dx = wx - eye.x;
-        const dy = wy - eye.y;
-        const dz = wz - eye.z;
+        const dx = wx - eye.x, dy = wy - eye.y, dz = wz - eye.z;
         const cx = dx * right.x + dy * right.y + dz * right.z;
         const cy = dx * up.x + dy * up.y + dz * up.z;
         const cz = dx * fwd.x + dy * fwd.y + dz * fwd.z;
         if (cz < 0.08) return null;
-        return {
-          x: W * 0.5 + (cx / cz) * fovScale,
-          y: H * 0.54 - (cy / cz) * fovScale,
-          depth: cz,
-          scale: fovScale / cz
-        };
+        return { x: W * 0.5 + (cx / cz) * fovScale, y: H * 0.54 - (cy / cz) * fovScale, depth: cz, scale: fovScale / cz };
       }
-
       return { eye, project };
     }
 
@@ -4112,15 +4821,8 @@
       ctx.beginPath();
       proj.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
       ctx.closePath();
-      if (fill) {
-        ctx.fillStyle = fill;
-        ctx.fill();
-      }
-      if (stroke) {
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = lineWidth;
-        ctx.stroke();
-      }
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
       return true;
     }
 
@@ -4130,20 +4832,15 @@
       if (!a || !b) return;
       ctx.save();
       if (dash) ctx.setLineDash(dash);
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = lineWidth;
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
+      ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       ctx.restore();
     }
 
     function drawRing3D(ctx, cam, cx, cy, cz, radius, fill, stroke, lineWidth = 1.5, dash = null) {
-      const segs = 22;
       const proj = [];
-      for (let i = 0; i < segs; i++) {
-        const a = (i / segs) * Math.PI * 2;
+      for (let i = 0; i < 22; i++) {
+        const a = (i / 22) * Math.PI * 2;
         const pr = cam.project(cx + Math.cos(a) * radius, cy, cz + Math.sin(a) * radius);
         if (!pr) return;
         proj.push(pr);
@@ -4162,159 +4859,82 @@
       if (endIdx <= startIdx) return;
       ctx.save();
       if (dash) ctx.setLineDash(dash);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = lineWidth;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-
+      ctx.strokeStyle = color; ctx.lineWidth = lineWidth; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       let drawing = false;
       ctx.beginPath();
       for (let i = startIdx; i <= endIdx; i++) {
         const f = frames[i];
         const inSide = sideFilter === 'far' ? (f.x <= NET_X + 0.015) : (f.x >= NET_X - 0.015);
         const onTable = !isGroundShadow || (f.x >= 0 && f.x <= TABLE_LENGTH && Math.abs(f.z) <= TABLE_WIDTH / 2);
-        if (!inSide || !onTable) {
-          drawing = false;
-          continue;
-        }
+        if (!inSide || !onTable) { drawing = false; continue; }
         const pr = cam.project(f.x, isGroundShadow ? 0.004 : f.y, f.z);
-        if (!pr) {
-          drawing = false;
-          continue;
-        }
-        if (!drawing) {
-          ctx.moveTo(pr.x, pr.y);
-          drawing = true;
-        } else {
-          ctx.lineTo(pr.x, pr.y);
-        }
+        if (!pr) { drawing = false; continue; }
+        if (!drawing) { ctx.moveTo(pr.x, pr.y); drawing = true; } else ctx.lineTo(pr.x, pr.y);
       }
       ctx.stroke();
       ctx.restore();
     }
 
-    function drawBehindPaddle3D(ctx, cam, t) {
-      const imp = simData.impactPoint;
-      const dt = t - simData.impactTime;
-      const span = simData.swingSpan;
-      const sv = simData.swingVec3D;
-
-      let swingProgress = 0;
-      if (dt < 0) swingProgress = Math.max(-1, dt / 0.18) * 0.72;
-      else swingProgress = Math.min(1, dt / 0.20) * 0.85;
-
-      const px = imp.x + 0.045 + sv.dx * span * swingProgress;
-      const py = imp.y + sv.dy * span * swingProgress;
-      const pz = imp.z + sv.dz * span * swingProgress;
-
-      // 3D paddle orientation matching side tilt (paddleAngleDeg) + top-down yaw (paddleYawDeg)
-      const tiltRad = ((simData.paddleAngleDeg - 90) * Math.PI) / 180;
-      const yawRad = (simData.paddleYawDeg * Math.PI) / 180;
-
-      const cosT = Math.cos(tiltRad), sinT = Math.sin(tiltRad);
-      const cosY = Math.cos(yawRad), sinY = Math.sin(yawRad);
-
-      const n = { x: -cosT * cosY, y: sinT, z: -cosT * sinY };
-      const u = { x: sinT * cosY,  y: cosT, z: sinT * sinY };
-      const w = { x: sinY,         y: 0,    z: -cosY };
-
-      // Swing path 3D arrow (annotations, true 3D including lateral dz)
+    function drawBehindPaddle3D(ctx, cam, pose) {
+      const { pos, backPos, followPos, n, u, w } = pose;
       if (state.showAnnotations) {
-        const bx = imp.x + 0.045 - sv.dx * span * 0.65;
-        const by = imp.y - sv.dy * span * 0.65;
-        const bz = imp.z - sv.dz * span * 0.65;
-        const fx = imp.x + 0.045 + sv.dx * span * 0.78;
-        const fy = imp.y + sv.dy * span * 0.78;
-        const fz = imp.z + sv.dz * span * 0.78;
-        const pStart = cam.project(bx, by, bz);
-        const pEnd = cam.project(fx, fy, fz);
+        const pStart = cam.project(backPos.x, backPos.y, backPos.z);
+        const pEnd = cam.project(followPos.x, followPos.y, followPos.z);
         if (pStart && pEnd) {
           drawArrow2D(ctx, pStart.x, pStart.y, pEnd.x, pEnd.y, simData.isError ? 'rgba(244, 63, 94, 0.82)' : 'rgba(52, 211, 153, 0.85)', 2.4, 8);
         }
       }
 
-      // Check which side of blade faces the camera (red hitting face vs dark back rubber)
-      const toEyeX = cam.eye.x - px;
-      const toEyeY = cam.eye.y - py;
-      const toEyeZ = cam.eye.z - pz;
-      const facingRed = (n.x * toEyeX + n.y * toEyeY + n.z * toEyeZ) > 0;
+      const eyeSide = n.x * (cam.eye.x - pos.x) + n.y * (cam.eye.y - pos.y) + n.z * (cam.eye.z - pos.z);
+      const facingRed = eyeSide > 0;
+      const rx = 0.076, ry = 0.084;
 
-      const rx = 0.078; // half-width (m)
-      const ry = 0.085; // half-height (m)
-
-      // Wood handle extending along -u (offset slightly toward holding hand for realism without character)
-      const handleCorners = [
-        [-0.014, -ry - 0.002],
-        [ 0.014, -ry - 0.002],
-        [ 0.015, -ry - 0.105],
-        [-0.015, -ry - 0.105]
-      ].map(([hw, hu]) => [
-        px + w.x * hw + u.x * hu,
-        py + w.y * hw + u.y * hu,
-        pz + w.z * hw + u.z * hu
+      const handleCorners = [[-0.014, -ry - 0.002], [0.014, -ry - 0.002], [0.016, -ry - 0.105], [-0.016, -ry - 0.105]].map(([hw, hu]) => [
+        pos.x + w.x * hw + u.x * hu, pos.y + w.y * hw + u.y * hu, pos.z + w.z * hw + u.z * hu
       ]);
-      drawPoly3D(ctx, cam, handleCorners, 'rgba(180, 83, 9, 0.78)', 'rgba(253, 230, 138, 0.65)', 1.2);
+      drawPoly3D(ctx, cam, handleCorners, 'rgba(180, 83, 9, 0.88)', 'rgba(253, 230, 138, 0.65)', 1.2);
 
-      // Translucent 3D blade oval (allows seeing incoming ball cleanly through the paddle)
-      const bladePts = [];
-      const segs = 18;
-      for (let i = 0; i < segs; i++) {
-        const a = (i / segs) * Math.PI * 2;
-        const cw = Math.cos(a) * rx;
-        const cu = Math.sin(a) * ry;
-        bladePts.push([
-          px + w.x * cw + u.x * cu,
-          py + w.y * cw + u.y * cu,
-          pz + w.z * cw + u.z * cu
-        ]);
+      // Draw far face first, then near face offset along normal n for crisp red/black thickness
+      const drawBladeLayer = (nOff, fill, stroke) => {
+        const pts = [];
+        for (let i = 0; i < 18; i++) {
+          const a = (i / 18) * Math.PI * 2;
+          const cw = Math.cos(a) * rx, cu = Math.sin(a) * ry;
+          pts.push([pos.x + n.x * nOff + w.x * cw + u.x * cu, pos.y + n.y * nOff + w.y * cw + u.y * cu, pos.z + n.z * nOff + w.z * cw + u.z * cu]);
+        }
+        drawPoly3D(ctx, cam, pts, fill, stroke, 1.8);
+      };
+      const alpha = state.behindCam.paddleGhost ? 0.50 : 0.92;
+      if (facingRed) {
+        drawBladeLayer(-0.005, `rgba(30, 41, 59, ${alpha})`, '#eab308');
+        drawBladeLayer( 0.005, `rgba(225, 29, 72, ${alpha})`, '#fda4af');
+      } else {
+        drawBladeLayer( 0.005, `rgba(225, 29, 72, ${alpha})`, '#eab308');
+        drawBladeLayer(-0.005, `rgba(30, 41, 59, ${alpha})`, '#94a3b8');
       }
 
-      const bladeFill = facingRed ? 'rgba(239, 68, 68, 0.56)' : 'rgba(30, 41, 59, 0.58)';
-      const bladeStroke = simData.isError ? '#fb7185' : (facingRed ? '#fca5a5' : '#ef4444');
-      drawPoly3D(ctx, cam, bladePts, bladeFill, bladeStroke, 2.2);
-
-      // Subtle paddle normal vector showing exact 3D face aim direction
       if (state.showAnnotations) {
-        const pOrigin = cam.project(px, py, pz);
-        const pTip = cam.project(px + n.x * 0.22, py + n.y * 0.22, pz + n.z * 0.22);
-        if (pOrigin && pTip) {
-          drawArrow2D(ctx, pOrigin.x, pOrigin.y, pTip.x, pTip.y, 'rgba(255, 255, 255, 0.85)', 1.8, 6);
-        }
+        const pOrigin = cam.project(pos.x + n.x * 0.006, pos.y + n.y * 0.006, pos.z + n.z * 0.006);
+        const pTip = cam.project(pos.x + n.x * 0.22, pos.y + n.y * 0.22, pos.z + n.z * 0.22);
+        if (pOrigin && pTip) drawArrow2D(ctx, pOrigin.x, pOrigin.y, pTip.x, pTip.y, 'rgba(255, 255, 255, 0.85)', 1.8, 6);
       }
     }
 
     function drawBehindBall3D(ctx, cam, frame, idx, hideSpoilers) {
-      // Soft tabletop shadow directly underneath ball
       if (frame.x >= 0 && frame.x <= TABLE_LENGTH && Math.abs(frame.z) <= TABLE_WIDTH / 2) {
         const hFactor = Math.max(0.45, 1 - frame.y * 0.65);
         drawRing3D(ctx, cam, frame.x, 0.003, frame.z, 0.026 * hFactor, 'rgba(2, 6, 23, 0.42)', null);
       }
-
       const pr = cam.project(frame.x, frame.y, frame.z);
       if (!pr) return;
-      const r = Math.max(3.5, Math.min(26, BALL_RADIUS_M * pr.scale * 1.35));
-
+      const r = Math.max(3.5, Math.min(26, BALL_VIS_R_3D * pr.scale * 1.15));
       ctx.save();
       const grad = ctx.createRadialGradient(pr.x - r * 0.3, pr.y - r * 0.3, r * 0.12, pr.x, pr.y, r);
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(0.75, '#f1f5f9');
-      grad.addColorStop(1, '#94a3b8');
-      ctx.fillStyle = grad;
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Subtle orange seam band rotating with spin
-      ctx.strokeStyle = 'rgba(249, 115, 22, 0.8)';
-      ctx.lineWidth = Math.max(1.2, r * 0.16);
-      ctx.beginPath();
-      ctx.arc(pr.x, pr.y, r * 0.72, frame.theta, frame.theta + Math.PI * 0.85);
-      ctx.stroke();
-
-      // Incoming spin cue halo
+      grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.75, '#f1f5f9'); grad.addColorStop(1, '#94a3b8');
+      ctx.fillStyle = grad; ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)'; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.arc(pr.x, pr.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(249, 115, 22, 0.85)'; ctx.lineWidth = Math.max(1.2, r * 0.16);
+      ctx.beginPath(); ctx.arc(pr.x, pr.y, r * 0.72, frame.theta, frame.theta + Math.PI * 0.85); ctx.stroke();
       if (!hideSpoilers && idx <= simData.impactIndex && simData.hasSide) {
         drawSpinArc2D(ctx, pr.x, pr.y, r + 5.5, simData.sideSign > 0, '#38bdf8', 1.7);
       }
@@ -4322,7 +4942,12 @@
     }
 
     function drawBehindView() {
-      if (!simData || !behindCanvas) return;
+      if (!simData) return;
+      if (threeBehind.ready) {
+        threeBehind.render();
+        return;
+      }
+      if (!behindCanvas) return;
       const dpr = window.devicePixelRatio || 1;
       const W = behindCanvas.width / dpr;
       const H = behindCanvas.height / dpr;
@@ -4335,235 +4960,51 @@
 
       ctx.save();
       ctx.scale(dpr, dpr);
-
-      // Court Arena Background
       const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-      bgGrad.addColorStop(0, '#050a14');
-      bgGrad.addColorStop(0.55, '#0c1528');
-      bgGrad.addColorStop(1, '#142038');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, W, H);
-
-      // Subtle horizon court floor line
-      const floorFarL = cam.project(-1.5, -0.76,  2.2);
-      const floorFarR = cam.project(-1.5, -0.76, -2.2);
-      if (floorFarL && floorFarR) {
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(0, (floorFarL.y + floorFarR.y) * 0.5);
-        ctx.lineTo(W, (floorFarL.y + floorFarR.y) * 0.5);
-        ctx.stroke();
-      }
+      bgGrad.addColorStop(0, '#050a14'); bgGrad.addColorStop(0.55, '#0c1528'); bgGrad.addColorStop(1, '#142038');
+      ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
 
       const hw = TABLE_WIDTH / 2;
-
-      // Table legs & dark undercarriage apron (grounds the 3D table)
-      const legOffsets = [
-        [0.32,  hw - 0.14], [0.32, -(hw - 0.14)],
-        [2.42,  hw - 0.14], [2.42, -(hw - 0.14)]
-      ];
-      legOffsets.forEach(([lx, lz]) => {
+      [[0.32, hw - 0.14], [0.32, -(hw - 0.14)], [2.42, hw - 0.14], [2.42, -(hw - 0.14)]].forEach(([lx, lz]) => {
         drawLine3D(ctx, cam, [lx, -0.05, lz], [lx, -0.76, lz], '#334155', 5);
       });
-      // Front & side apron thickness
-      drawPoly3D(ctx, cam, [
-        [TABLE_LENGTH, 0, hw], [TABLE_LENGTH, 0, -hw],
-        [TABLE_LENGTH, -0.055, -hw], [TABLE_LENGTH, -0.055, hw]
-      ], '#172554', '#1e3a8a', 1);
-      drawPoly3D(ctx, cam, [
-        [0, 0, hw], [TABLE_LENGTH, 0, hw],
-        [TABLE_LENGTH, -0.055, hw], [0, -0.055, hw]
-      ], '#132048', null);
-      drawPoly3D(ctx, cam, [
-        [0, 0, -hw], [TABLE_LENGTH, 0, -hw],
-        [TABLE_LENGTH, -0.055, -hw], [0, -0.055, -hw]
-      ], '#132048', null);
-
-      // ITTF Blue Table Top (far half slightly darker for 3D depth)
-      drawPoly3D(ctx, cam, [
-        [0, 0, hw], [0, 0, -hw], [NET_X, 0, -hw], [NET_X, 0, hw]
-      ], '#1b47c2', null);
-      drawPoly3D(ctx, cam, [
-        [NET_X, 0, hw], [NET_X, 0, -hw], [TABLE_LENGTH, 0, -hw], [TABLE_LENGTH, 0, hw]
-      ], '#2256e0', null);
-
-      // Tactical Court Zones Overlay on 3D Tabletop
-      if (state.showCourtZones) {
-        const thirdW = TABLE_WIDTH / 3;
-        // Left side of screen = +Z (hw to hw - thirdW); Right side of screen = -Z (-hw + thirdW to -hw)
-        const leftZoneColor  = isLeft ? 'rgba(52, 211, 153, 0.16)' : 'rgba(56, 189, 248, 0.14)';
-        const rightZoneColor = isLeft ? 'rgba(56, 189, 248, 0.14)' : 'rgba(52, 211, 153, 0.16)';
-
-        drawPoly3D(ctx, cam, [
-          [NET_X, 0.001, hw], [NET_X, 0.001, hw - thirdW],
-          [TABLE_LENGTH, 0.001, hw - thirdW], [TABLE_LENGTH, 0.001, hw]
-        ], leftZoneColor, null);
-        drawPoly3D(ctx, cam, [
-          [NET_X, 0.001, -hw + thirdW], [NET_X, 0.001, -hw],
-          [TABLE_LENGTH, 0.001, -hw], [TABLE_LENGTH, 0.001, -hw + thirdW]
-        ], rightZoneColor, null);
-
-        // Highlight active receiving zone on our half
-        let zA = -hw + thirdW, zB = hw - thirdW;
-        if (state.placement === 'fh') {
-          zA = isLeft ? hw - thirdW : -hw;
-          zB = isLeft ? hw : -hw + thirdW;
-        } else if (state.placement === 'bh') {
-          zA = isLeft ? -hw : hw - thirdW;
-          zB = isLeft ? -hw + thirdW : hw;
-        }
-        drawPoly3D(ctx, cam, [
-          [NET_X, 0.002, zA], [NET_X, 0.002, zB],
-          [TABLE_LENGTH, 0.002, zB], [TABLE_LENGTH, 0.002, zA]
-        ], 'rgba(251, 191, 36, 0.15)', null);
-
-        // Zone dashed dividers
-        drawLine3D(ctx, cam, [0, 0.002, hw - thirdW], [TABLE_LENGTH, 0.002, hw - thirdW], 'rgba(248, 250, 252, 0.22)', 1, [4, 4]);
-        drawLine3D(ctx, cam, [0, 0.002, -hw + thirdW], [TABLE_LENGTH, 0.002, -hw + thirdW], 'rgba(248, 250, 252, 0.22)', 1, [4, 4]);
-
-        // Projected zone labels near our endline
-        const lblL = cam.project(TABLE_LENGTH - 0.18, 0.004,  hw - thirdW * 0.5);
-        const lblM = cam.project(TABLE_LENGTH - 0.18, 0.004,  0);
-        const lblR = cam.project(TABLE_LENGTH - 0.18, 0.004, -hw + thirdW * 0.5);
-        ctx.font = '700 11px sans-serif';
-        ctx.textAlign = 'center';
-        if (lblL) {
-          ctx.fillStyle = isLeft ? '#6ee7b7' : '#7dd3fc';
-          ctx.fillText(isLeft ? '正手區 (FH)' : '反手區 (BH)', lblL.x, lblL.y);
-        }
-        if (lblM) {
-          ctx.fillStyle = 'rgba(241, 245, 249, 0.78)';
-          ctx.fillText('中路', lblM.x, lblM.y);
-        }
-        if (lblR) {
-          ctx.fillStyle = isLeft ? '#7dd3fc' : '#6ee7b7';
-          ctx.fillText(isLeft ? '反手區 (BH)' : '正手區 (FH)', lblR.x, lblR.y);
-        }
-      }
-
-      // White Table Boundary Lines & Centerline
-      drawPoly3D(ctx, cam, [
-        [0, 0.002, hw], [0, 0.002, -hw], [TABLE_LENGTH, 0.002, -hw], [TABLE_LENGTH, 0.002, hw]
-      ], null, '#f8fafc', 2.2);
+      drawPoly3D(ctx, cam, [[0, 0, hw], [0, 0, -hw], [NET_X, 0, -hw], [NET_X, 0, hw]], '#1b47c2', null);
+      drawPoly3D(ctx, cam, [[NET_X, 0, hw], [NET_X, 0, -hw], [TABLE_LENGTH, 0, -hw], [TABLE_LENGTH, 0, hw]], '#2256e0', null);
+      drawPoly3D(ctx, cam, [[0, 0.002, hw], [0, 0.002, -hw], [TABLE_LENGTH, 0.002, -hw], [TABLE_LENGTH, 0.002, hw]], null, '#f8fafc', 2.2);
       drawLine3D(ctx, cam, [0, 0.002, 0], [TABLE_LENGTH, 0.002, 0], 'rgba(248, 250, 252, 0.42)', 1.2);
-
-      // Opponent serve motion indicator far across the table
-      if (simData.isServe) {
-        const oppP1 = cam.project(-0.08, 0.28, simData.startZ + (simData.hasSide ? simData.sideSign * 0.18 : 0));
-        const oppP2 = cam.project(-0.08, 0.28, simData.startZ - (simData.hasSide ? simData.sideSign * 0.18 : 0));
-        if (oppP1 && oppP2 && simData.hasSide) {
-          drawArrow2D(ctx, oppP1.x, oppP1.y, oppP2.x, oppP2.y, '#fbbf24', 2.4, 7);
-        }
-      }
-
-      // Opponent Target Reticle (behind net)
-      if (!hideSpoilers && !simData.isError) {
-        const rt = simData.retTargetPoint;
-        drawRing3D(ctx, cam, rt.x, 0.004, rt.z, 0.13, 'rgba(251, 146, 60, 0.24)', '#fb923c', 1.8, [4, 3]);
-        const tp = cam.project(rt.x, 0.02, rt.z);
-        if (tp) {
-          drawBadgeClamped(ctx, tp.x, tp.y - 18, '目標落點', 'rgba(67, 20, 7, 0.86)', '#fdba74', '#fb923c', W, H);
-        }
-      }
 
       const { frame, idx } = getFrameAtTime(state.currentTime);
       const inEnd = Math.min(idx, simData.impactIndex);
+      if (inEnd > 0) drawTrail3DSplit(ctx, cam, simData.frames, 0, inEnd, 'far', '#38bdf8', 2.8, false);
+      if (!hideSpoilers && idx > simData.impactIndex) drawTrail3DSplit(ctx, cam, simData.frames, simData.impactIndex, idx, 'far', simData.isError ? '#fb7185' : '#fb923c', 2.8, false);
+      if (frame.x < NET_X) drawBehindBall3D(ctx, cam, frame, idx, hideSpoilers);
 
-      // === FAR HALF (BEHIND NET: x <= NET_X) ===
-      if (inEnd > 0) {
-        drawTrail3DSplit(ctx, cam, simData.frames, 0, inEnd, 'far', 'rgba(56, 189, 248, 0.28)', 1.5, true);
-        drawTrail3DSplit(ctx, cam, simData.frames, 0, inEnd, 'far', '#38bdf8', 2.8, false);
-      }
-      if (!hideSpoilers && idx > simData.impactIndex) {
-        const retCol = simData.isError ? '#fb7185' : '#fb923c';
-        drawTrail3DSplit(ctx, cam, simData.frames, simData.impactIndex, idx, 'far', simData.isError ? 'rgba(251,113,133,0.25)' : 'rgba(251,146,60,0.28)', 1.5, true);
-        drawTrail3DSplit(ctx, cam, simData.frames, simData.impactIndex, idx, 'far', retCol, 2.8, false);
-      }
-      if (frame.x < NET_X) {
-        drawBehindBall3D(ctx, cam, frame, idx, hideSpoilers);
-      }
-
-      // === 3D NET AT x = NET_X ===
       const netZExt = hw + 0.14;
-      drawPoly3D(ctx, cam, [
-        [NET_X, 0, netZExt], [NET_X, 0, -netZExt],
-        [NET_X, NET_HEIGHT, -netZExt], [NET_X, NET_HEIGHT, netZExt]
-      ], 'rgba(15, 23, 42, 0.42)', 'rgba(226, 232, 240, 0.45)', 1.2);
-      // Horizontal & vertical mesh lines
-      for (let i = 1; i <= 3; i++) {
-        const ny = (NET_HEIGHT * i) / 4;
-        drawLine3D(ctx, cam, [NET_X, ny, netZExt], [NET_X, ny, -netZExt], 'rgba(226, 232, 240, 0.18)', 0.9);
-      }
-      for (let z = -hw; z <= hw + 0.01; z += TABLE_WIDTH / 10) {
-        drawLine3D(ctx, cam, [NET_X, 0, z], [NET_X, NET_HEIGHT, z], 'rgba(226, 232, 240, 0.18)', 0.9);
-      }
-      // Crisp white top net tape & net posts
+      drawPoly3D(ctx, cam, [[NET_X, 0, netZExt], [NET_X, 0, -netZExt], [NET_X, NET_HEIGHT, -netZExt], [NET_X, NET_HEIGHT, netZExt]], 'rgba(15, 23, 42, 0.42)', 'rgba(226, 232, 240, 0.45)', 1.2);
       drawLine3D(ctx, cam, [NET_X, NET_HEIGHT, netZExt], [NET_X, NET_HEIGHT, -netZExt], '#f8fafc', 3.0);
-      drawLine3D(ctx, cam, [NET_X, -0.02, netZExt], [NET_X, NET_HEIGHT + 0.015, netZExt], '#cbd5e1', 3.2);
-      drawLine3D(ctx, cam, [NET_X, -0.02, -netZExt], [NET_X, NET_HEIGHT + 0.015, -netZExt], '#cbd5e1', 3.2);
 
-      // === NEAR HALF (IN FRONT OF NET: x >= NET_X) ===
-      // First bounce ring on our half
-      if (idx >= simData.rightBounceIndex) {
-        const rb = simData.rightBouncePoint;
-        drawRing3D(ctx, cam, rb.x, 0.004, rb.z, 0.055, 'rgba(56, 189, 248, 0.25)', '#38bdf8', 1.6);
-      }
-
-      // Ghost unreturned trajectory & second bounce ring
       if (!hideSpoilers && state.showGhost && simData.ghostFrames.length > 1) {
         drawTrail3DSplit(ctx, cam, simData.ghostFrames, 0, simData.ghostFrames.length - 1, 'near', 'rgba(251, 191, 36, 0.72)', 2.0, false, [6, 4]);
-        if ((simData.isShort || simData.isHalf) && simData.secondBouncePoint) {
-          const sb = simData.secondBouncePoint;
-          drawRing3D(ctx, cam, sb.x, 0.004, sb.z, 0.052, 'rgba(251, 191, 36, 0.26)', '#fbbf24', 1.6);
-        }
       }
+      if (inEnd > 0) drawTrail3DSplit(ctx, cam, simData.frames, 0, inEnd, 'near', '#38bdf8', 3.2, false);
+      if (!hideSpoilers && idx > simData.impactIndex) drawTrail3DSplit(ctx, cam, simData.frames, simData.impactIndex, idx, 'near', simData.isError ? '#fb7185' : '#fb923c', 3.2, false);
 
-      if (inEnd > 0) {
-        drawTrail3DSplit(ctx, cam, simData.frames, 0, inEnd, 'near', 'rgba(56, 189, 248, 0.32)', 1.7, true);
-        drawTrail3DSplit(ctx, cam, simData.frames, 0, inEnd, 'near', '#38bdf8', 3.2, false);
-      }
-      if (!hideSpoilers && idx > simData.impactIndex) {
-        const retCol = simData.isError ? '#fb7185' : '#fb923c';
-        drawTrail3DSplit(ctx, cam, simData.frames, simData.impactIndex, idx, 'near', simData.isError ? 'rgba(251,113,133,0.28)' : 'rgba(251,146,60,0.32)', 1.7, true);
-        drawTrail3DSplit(ctx, cam, simData.frames, simData.impactIndex, idx, 'near', retCol, 3.2, false);
-      }
-
-      // Depth order between near ball and 3D paddle (whichever is further from camera draws first)
+      // Exact 3D plane-normal occlusion test: eyeSide * ballSide > 0 => ball is in front of paddle!
       const ballNear = frame.x >= NET_X;
       if (hideSpoilers) {
         if (ballNear) drawBehindBall3D(ctx, cam, frame, idx, hideSpoilers);
-        const impP = cam.project(simData.impactPoint.x, simData.impactPoint.y + 0.10, simData.impactPoint.z);
-        if (impP) {
-          drawBadgeClamped(ctx, impP.x, impP.y - 16, '❓ 觀察來球拐向與深淺', '#78350f', '#fde68a', '#f59e0b', W, H);
-        }
       } else {
-        const paddleBehindBall = (simData.impactPoint.x + 0.045) > frame.x;
-        if (paddleBehindBall) {
+        const pose = computePaddlePose3D(state.currentTime);
+        const eyeSide = pose.n.x * (cam.eye.x - pose.pos.x) + pose.n.y * (cam.eye.y - pose.pos.y) + pose.n.z * (cam.eye.z - pose.pos.z);
+        const ballSide = pose.n.x * (frame.x - pose.pos.x) + pose.n.y * (frame.y - pose.pos.y) + pose.n.z * (frame.z - pose.pos.z);
+        if (eyeSide * ballSide > 0) {
+          drawBehindPaddle3D(ctx, cam, pose);
           if (ballNear) drawBehindBall3D(ctx, cam, frame, idx, hideSpoilers);
-          drawBehindPaddle3D(ctx, cam, state.currentTime);
         } else {
-          drawBehindPaddle3D(ctx, cam, state.currentTime);
           if (ballNear) drawBehindBall3D(ctx, cam, frame, idx, hideSpoilers);
+          drawBehindPaddle3D(ctx, cam, pose);
         }
       }
-
-      // Subtle HUD pill showing perspective & handedness orientation
-      ctx.font = '700 11px sans-serif';
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
-      ctx.strokeStyle = 'rgba(55, 74, 105, 0.7)';
-      ctx.lineWidth = 1;
-      const hudText = `${isLeft ? '左手視角（左＝正手・右＝反手）' : '右手視角（左＝反手・右＝正手）'}｜雙擊重設鏡頭`;
-      const hudW = ctx.measureText(hudText).width + 18;
-      ctx.beginPath();
-      ctx.roundRect(10, 10, hudW, 24, 7);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#cbd5e1';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(hudText, 19, 22.5);
-
       ctx.restore();
     }
 
@@ -4658,8 +5099,20 @@
         absLat < 0.03 ? '中路' : `${cam.latX < 0 ? '偏左' : '偏右'}${absLat.toFixed(2)}m`;
       document.getElementById('valBehindHeight').textContent = `${cam.height.toFixed(2)}m`;
 
+      const btnDrag = document.getElementById('btnBehindDragMode');
+      if (btnDrag) {
+        btnDrag.textContent = cam.dragMode === 'orbit' ? '🔄 拖曳：旋轉' : '✋ 拖曳：平移';
+        btnDrag.className = `mini-btn${cam.dragMode === 'orbit' ? ' active' : ''}`;
+      }
+      const btnGhost = document.getElementById('btnBehindGhost');
+      if (btnGhost) {
+        btnGhost.textContent = cam.paddleGhost ? '拍面：半透明' : '拍面：實心';
+        btnGhost.className = `mini-btn${cam.paddleGhost ? ' active' : ''}`;
+      }
+
       document.getElementById('btnBehindPresetStd').className = `mini-btn${cam.preset === 'std' ? ' active' : ''}`;
       document.getElementById('btnBehindPresetLow').className = `mini-btn${cam.preset === 'low' ? ' active' : ''}`;
+      document.getElementById('btnBehindPresetSide').className = `mini-btn${cam.preset === 'side34' ? ' active' : ''}`;
       document.getElementById('btnBehindPresetNear').className = `mini-btn${cam.preset === 'near' ? ' active' : ''}`;
     }
 
@@ -4979,6 +5432,7 @@
       updateToggleStyles();
       updateCoachingPanel();
       updateScrubberUI();
+      if (threeBehind.ready) threeBehind.syncScenario();
       drawAllViews();
     }
 
@@ -5258,20 +5712,37 @@
       });
     });
 
-    // Behind-Player 3D Camera Controls (Sliders, Presets, Mouse/Touch Drag Pan, Wheel & Pinch Zoom)
-    function setBehindCam(dist, latX, height, preset = 'custom') {
+    // Behind-Player 3D Camera Controls (Sliders, Presets, Pan & Orbit Drag, Wheel & Pinch Zoom)
+    function setBehindCam(dist, latX, height, preset = 'custom', orbitYawDeg = state.behindCam.orbitYawDeg) {
       state.behindCam.dist = Math.max(0.55, Math.min(3.60, dist));
       state.behindCam.latX = Math.max(-1.20, Math.min(1.20, latX));
       state.behindCam.height = Math.max(0.12, Math.min(1.55, height));
+      state.behindCam.orbitYawDeg = Math.max(-165, Math.min(165, orbitYawDeg));
       state.behindCam.preset = preset;
       syncBehindCamUI();
       drawBehindView();
     }
 
-    document.getElementById('btnBehindPresetStd').addEventListener('click', () => setBehindCam(1.65, 0.0, 0.62, 'std'));
-    document.getElementById('btnBehindPresetLow').addEventListener('click', () => setBehindCam(1.50, 0.0, 0.24, 'low'));
-    document.getElementById('btnBehindPresetNear').addEventListener('click', () => setBehindCam(0.90, 0.0, 0.44, 'near'));
-    document.getElementById('btnBehindReset').addEventListener('click', () => setBehindCam(1.65, 0.0, 0.62, 'std'));
+    document.getElementById('btnBehindDragMode').addEventListener('click', () => {
+      state.behindCam.dragMode = state.behindCam.dragMode === 'pan' ? 'orbit' : 'pan';
+      syncBehindCamUI();
+      drawBehindView();
+    });
+    document.getElementById('btnBehindGhost').addEventListener('click', () => {
+      state.behindCam.paddleGhost = !state.behindCam.paddleGhost;
+      syncBehindCamUI();
+      drawBehindView();
+    });
+
+    document.getElementById('btnBehindPresetStd').addEventListener('click', () => setBehindCam(1.65, 0.0, 0.62, 'std', 0));
+    document.getElementById('btnBehindPresetLow').addEventListener('click', () => setBehindCam(1.50, 0.0, 0.24, 'low', 0));
+    document.getElementById('btnBehindPresetSide').addEventListener('click', () => {
+      // 3/4 side angle clearly showcasing ball contacting the RED front rubber vs BLACK back!
+      const sideSign = state.handedness === 'left' ? -1 : 1;
+      setBehindCam(0.95, 0.0, 0.42, 'side34', sideSign * 48);
+    });
+    document.getElementById('btnBehindPresetNear').addEventListener('click', () => setBehindCam(0.90, 0.0, 0.44, 'near', 0));
+    document.getElementById('btnBehindReset').addEventListener('click', () => setBehindCam(1.65, 0.0, 0.62, 'std', 0));
 
     document.getElementById('rngBehindDist').addEventListener('input', (e) => {
       setBehindCam(parseFloat(e.target.value), state.behindCam.latX, state.behindCam.height, 'custom');
@@ -5289,16 +5760,24 @@
     let pinchStartDist = null;
     let pinchStartCamDist = null;
 
+    behindCanvasBox.addEventListener('contextmenu', (e) => e.preventDefault());
+
     behindCanvasBox.addEventListener('pointerdown', (e) => {
       behindCanvasBox.setPointerCapture(e.pointerId);
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (activePointers.size === 1) {
         behindCanvasBox.classList.add('dragging');
+        // Left-drag follows dragMode; Right-drag (button===2) or Shift+drag does the alternate action
+        const wantOrbit = (e.button === 2 || e.shiftKey)
+          ? (state.behindCam.dragMode === 'pan')
+          : (state.behindCam.dragMode === 'orbit');
         dragStart = {
           x: e.clientX,
           y: e.clientY,
           latX: state.behindCam.latX,
-          height: state.behindCam.height
+          height: state.behindCam.height,
+          orbitYawDeg: state.behindCam.orbitYawDeg,
+          action: wantOrbit ? 'orbit' : 'pan'
         };
       } else if (activePointers.size === 2) {
         dragStart = null;
@@ -5320,15 +5799,23 @@
       } else if (activePointers.size === 1 && dragStart) {
         const dx = e.clientX - dragStart.x;
         const dy = e.clientY - dragStart.y;
-        const panScale = 0.0032 * (0.6 + state.behindCam.dist * 0.35);
-        // Grab-and-drag panning: drag right pulls scene right (camera moves left -> latX decreases)
-        // drag down pulls scene down (camera moves up -> height increases)
-        setBehindCam(
-          state.behindCam.dist,
-          dragStart.latX - dx * panScale,
-          dragStart.height + dy * panScale,
-          'custom'
-        );
+        if (dragStart.action === 'orbit') {
+          setBehindCam(
+            state.behindCam.dist,
+            state.behindCam.latX,
+            dragStart.height + dy * 0.0035,
+            'custom',
+            dragStart.orbitYawDeg - dx * 0.36
+          );
+        } else {
+          const panScale = 0.0032 * (0.6 + state.behindCam.dist * 0.35);
+          setBehindCam(
+            state.behindCam.dist,
+            dragStart.latX - dx * panScale,
+            dragStart.height + dy * panScale,
+            'custom'
+          );
+        }
       }
     });
 
@@ -5353,7 +5840,7 @@
     }, { passive: false });
 
     behindCanvasBox.addEventListener('dblclick', () => {
-      setBehindCam(1.65, 0.0, 0.62, 'std');
+      setBehindCam(1.65, 0.0, 0.62, 'std', 0);
     });
 
     document.getElementById('btnLengthShort').addEventListener('click', () => {
@@ -5408,6 +5895,7 @@
       const b = document.getElementById('btnToggleZones');
       b.classList.toggle('active', state.showCourtZones);
       b.textContent = state.showCourtZones ? '分區：開' : '分區：關';
+      if (threeBehind.ready) threeBehind._redrawZoneTexture();
       drawTopDownView();
       drawBehindView();
     });
@@ -5544,6 +6032,7 @@
     window.onload = function () {
       resizeCanvases();
       rebuildAndReset();
+      threeBehind.init();
       requestAnimationFrame(animate);
     };
   </script>
