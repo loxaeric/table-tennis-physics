@@ -1,0 +1,9 @@
+{
+  "install": "python3 --version && node --version && python3 -c 'import re, subprocess, tempfile; html = open(\"index.html\", encoding=\"utf-8\").read(); scripts = re.findall(r\"<script[^>]*>(.*?)</script>\", html, re.S); assert scripts; [subprocess.run([\"node\", \"--check\", f.name], check=True) for s in scripts for f in [tempfile.NamedTemporaryFile(\"w\", suffix=\".js\", encoding=\"utf-8\")] if (f.write(s), f.flush())]; print(\"Verified\", len(scripts), \"inline script(s) in index.html\")'",
+  "terminals": [
+    {
+      "name": "Dev Server",
+      "command": "python3 -m http.server 8000 --bind 127.0.0.1"
+    }
+  ]
+}
