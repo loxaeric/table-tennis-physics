@@ -111,17 +111,84 @@
       min-width: 0;
     }
 
-    .desktop-only-btn {
+    .sidebar-backdrop {
       display: none;
     }
 
+    .drawer-close-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-800);
+      color: #e2e8f0;
+      cursor: pointer;
+    }
+
+    .drawer-close-btn:hover {
+      background: #243656;
+      color: #ffffff;
+    }
+
+    /* Narrow Viewport (< 1024px): Slide-Over Collapsible Controls Drawer */
+    @media (max-width: 1023.98px) {
+      .workspace-sidebar {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(92vw, 404px);
+        max-width: 100vw;
+        z-index: 60;
+        background: var(--bg-950);
+        border-left: 1px solid var(--border-strong);
+        padding: 12px;
+        overflow-y: auto;
+        box-shadow: -14px 0 36px rgba(0, 0, 0, 0.58);
+        transform: translateX(0);
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.22s ease;
+        visibility: visible;
+        scrollbar-width: thin;
+        scrollbar-color: #334155 transparent;
+      }
+
+      .workspace-layout.sidebar-collapsed .workspace-sidebar {
+        transform: translateX(104%);
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 55;
+        background: rgba(2, 6, 23, 0.62);
+        backdrop-filter: blur(2px);
+        opacity: 1;
+        transition: opacity 0.2s ease, visibility 0.2s ease;
+        visibility: visible;
+      }
+
+      .workspace-layout.sidebar-collapsed .sidebar-backdrop {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+    }
+
     @media (min-width: 1024px) {
-      .desktop-only-btn {
-        display: inline-flex;
+      .drawer-close-btn {
+        display: none;
       }
 
       .workspace-layout {
-        grid-template-columns: minmax(0, 1fr) 360px;
+        grid-template-columns: minmax(0, 1fr) 364px;
       }
 
       .workspace-layout.sidebar-collapsed {
@@ -166,7 +233,7 @@
 
     @media (min-width: 1280px) {
       .workspace-layout {
-        grid-template-columns: minmax(0, 1fr) 396px;
+        grid-template-columns: minmax(0, 1fr) 400px;
       }
     }
 
@@ -178,6 +245,12 @@
       padding-bottom: 9px;
       margin-bottom: 10px;
       border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-header-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .sidebar-title {
@@ -301,6 +374,8 @@
       background: var(--bg-800);
       color: var(--sky);
       white-space: nowrap;
+      min-width: 152px;
+      text-align: center;
     }
 
     .status-pill.impact {
@@ -727,7 +802,13 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px 8px;
+      min-height: 28px;
+    }
+
+    #commentaryPhaseBadge {
+      min-width: 186px;
+      text-align: center;
     }
 
     .commentary-phases {
@@ -779,22 +860,45 @@
       color: #a7f3d0;
     }
 
+    /* Fixed-height content box prevents any layout jumping as commentary phases cycle */
     .commentary-content {
       display: flex;
       flex-direction: column;
       gap: 3px;
+      height: 102px;
+      overflow-y: auto;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(71, 85, 105, 0.7) transparent;
+    }
+
+    @media (min-width: 640px) {
+      .commentary-content {
+        height: 80px;
+      }
+    }
+
+    .commentary-content::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .commentary-content::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.65);
+      border-radius: 999px;
     }
 
     .commentary-headline {
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 800;
       color: #ffffff;
+      line-height: 1.38;
+      flex-shrink: 0;
     }
 
     .commentary-body {
-      font-size: 12.5px;
+      font-size: 12.2px;
       color: #cbd5e1;
-      line-height: 1.58;
+      line-height: 1.54;
     }
 
     /* Playback Bar */
@@ -1488,118 +1592,228 @@
       line-height: 1.6;
     }
 
-    /* Compact Sidebar Overrides on Desktop (>= 1024px) */
+    /* Compact Sidebar / Slide-Over Drawer Layout (All Viewports) */
+    .workspace-sidebar .section-label {
+      font-size: 11.5px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+      gap: 4px 6px;
+    }
+
+    .workspace-sidebar .ball-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .workspace-sidebar .ball-btn {
+      padding: 7px 9px;
+      border-radius: 9px;
+    }
+
+    .workspace-sidebar .ball-name {
+      font-size: 12.5px;
+    }
+
+    .workspace-sidebar .ball-badge {
+      font-size: 9.5px;
+      padding: 1px 5px;
+    }
+
+    .workspace-sidebar .ball-sub {
+      font-size: 10px;
+      margin-top: 2px;
+    }
+
+    .workspace-sidebar .sidespin-bar {
+      margin-top: 9px;
+      padding: 9px 10px;
+      gap: 6px;
+    }
+
+    .workspace-sidebar .sidespin-btns {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .workspace-sidebar .toggle-grid {
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+    }
+
+    .workspace-sidebar .toggle-box {
+      padding: 8px 10px;
+      gap: 6px;
+    }
+
+    .workspace-sidebar .opt-btn {
+      font-size: 11.5px;
+      padding: 6px 7px;
+    }
+
+    .workspace-sidebar .opt-btn.align-left {
+      padding: 7px 9px;
+    }
+
+    .workspace-sidebar .strategy-panel {
+      margin-top: 10px;
+      padding-top: 10px;
+      gap: 7px;
+    }
+
+    .workspace-sidebar .strategy-grid {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .workspace-sidebar .strategy-card-btn {
+      padding: 9px 11px;
+      gap: 4px;
+    }
+
+    .workspace-sidebar .strat-name {
+      font-size: 12.5px;
+    }
+
+    .workspace-sidebar .strat-meta {
+      font-size: 11px;
+    }
+
+    .workspace-sidebar .quiz-panel {
+      gap: 10px;
+    }
+
+    .workspace-sidebar .quiz-top {
+      padding-bottom: 8px;
+    }
+
+    .workspace-sidebar .quiz-step-grid {
+      grid-template-columns: 1fr;
+      gap: 9px;
+    }
+
+    .workspace-sidebar .quiz-box {
+      padding: 10px 11px;
+      gap: 8px;
+    }
+
+    .workspace-sidebar .quiz-cue-box {
+      padding: 9px 11px;
+      font-size: 12px;
+    }
+
+    /* Spin Speed Controls (Incoming & Return rps) */
+    .spin-speed-box {
+      margin-top: 9px;
+      padding: 9px 10px;
+      border-radius: 11px;
+      background: rgba(6, 11, 22, 0.72);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .spin-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .spin-row.disabled {
+      opacity: 0.48;
+    }
+
+    .spin-row-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #cbd5e1;
+    }
+
+    .spin-rps-pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      background: var(--sky-bg);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .spin-rps-pill.ret {
+      background: rgba(251, 146, 60, 0.16);
+      color: #fdba74;
+      border-color: rgba(251, 146, 60, 0.4);
+    }
+
+    .spin-slider-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .spin-slider-line input[type="range"] {
+      flex: 1;
+      min-width: 0;
+      accent-color: var(--sky);
+      cursor: pointer;
+      height: 5px;
+    }
+
+    .spin-slider-line.ret input[type="range"] {
+      accent-color: var(--orange);
+    }
+
+    .spin-preset-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .spin-preset-btn {
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3.5px 4px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-900);
+      color: var(--text-sub);
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .spin-preset-btn:hover:not(:disabled) {
+      color: #ffffff;
+      border-color: #64748b;
+    }
+
+    .spin-preset-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .spin-preset-btn.active {
+      background: var(--sky-bg);
+      border-color: var(--sky);
+      color: #bae6fd;
+    }
+
+    .spin-preset-btn.active-ret {
+      background: rgba(251, 146, 60, 0.18);
+      border-color: var(--orange);
+      color: #fed7aa;
+    }
+
     @media (min-width: 1024px) {
-      .workspace-sidebar .section-label {
-        font-size: 11.5px;
-        margin-bottom: 6px;
-        flex-wrap: wrap;
-        gap: 4px 6px;
-      }
-
-      .workspace-sidebar .ball-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 6px;
-      }
-
-      .workspace-sidebar .ball-btn {
-        padding: 7px 9px;
-        border-radius: 9px;
-      }
-
-      .workspace-sidebar .ball-name {
-        font-size: 12.5px;
-      }
-
-      .workspace-sidebar .ball-badge {
-        font-size: 9.5px;
-        padding: 1px 5px;
-      }
-
-      .workspace-sidebar .ball-sub {
-        font-size: 10px;
-        margin-top: 2px;
-      }
-
-      .workspace-sidebar .sidespin-bar {
-        margin-top: 9px;
-        padding: 9px 10px;
-        gap: 6px;
-      }
-
-      .workspace-sidebar .sidespin-btns {
-        grid-template-columns: 1fr;
-        gap: 6px;
-      }
-
-      .workspace-sidebar .toggle-grid {
-        grid-template-columns: 1fr;
-        gap: 8px;
-        margin-top: 10px;
-        padding-top: 10px;
-      }
-
-      .workspace-sidebar .toggle-box {
-        padding: 8px 10px;
-        gap: 6px;
-      }
-
-      .workspace-sidebar .opt-btn {
-        font-size: 11.5px;
-        padding: 6px 7px;
-      }
-
-      .workspace-sidebar .opt-btn.align-left {
-        padding: 7px 9px;
-      }
-
-      .workspace-sidebar .strategy-panel {
-        margin-top: 10px;
-        padding-top: 10px;
-        gap: 7px;
-      }
-
-      .workspace-sidebar .strategy-grid {
-        grid-template-columns: 1fr;
-        gap: 6px;
-      }
-
-      .workspace-sidebar .strategy-card-btn {
-        padding: 9px 11px;
-        gap: 4px;
-      }
-
-      .workspace-sidebar .strat-name {
-        font-size: 12.5px;
-      }
-
-      .workspace-sidebar .strat-meta {
-        font-size: 11px;
-      }
-
-      .workspace-sidebar .quiz-panel {
-        gap: 10px;
-      }
-
-      .workspace-sidebar .quiz-top {
-        padding-bottom: 8px;
-      }
-
-      .workspace-sidebar .quiz-step-grid {
-        grid-template-columns: 1fr;
-        gap: 9px;
-      }
-
-      .workspace-sidebar .quiz-box {
-        padding: 10px 11px;
-        gap: 8px;
-      }
-
-      .workspace-sidebar .quiz-cue-box {
-        padding: 9px 11px;
-        font-size: 12px;
-      }
-
       /* Keep coaching cards readable beside sidebar (2 cols until very wide or sidebar collapsed) */
       .workspace-main .coach-grid {
         grid-template-columns: repeat(2, 1fr);
@@ -1642,6 +1856,11 @@
             <button id="btnHandRight" class="seg-btn">🤚 右手持拍</button>
           </div>
 
+          <div class="seg-group" aria-label="握拍方式切換">
+            <button id="btnGripShakehand" class="seg-btn active-emerald" title="橫拍（刀板）握法">🏓 橫拍</button>
+            <button id="btnGripPenhold" class="seg-btn" title="直拍握法（拍柄朝上）">🥢 直拍</button>
+          </div>
+
           <div class="seg-group" aria-label="視角排版切換">
             <button id="btnLayoutTriple" class="seg-btn active">🧩 三視角同步</button>
             <button id="btnLayoutBehind" class="seg-btn">👁 我方視角放大</button>
@@ -1649,7 +1868,7 @@
           </div>
 
           <button id="btnToggleCommentary" class="btn btn-primary" title="隨動畫階段同步顯示球種判讀、策略與揮拍解說">🎙 解說：開</button>
-          <button id="btnToggleSidebar" class="btn btn-primary desktop-only-btn" title="展開或收合右側選項控制欄">◧ 側欄：開</button>
+          <button id="btnToggleSidebar" class="btn btn-primary" title="展開或收合右側選項控制欄">◧ 側欄：開</button>
 
           <div id="liveStatusPill" class="status-pill">準備就緒</div>
         </div>
@@ -1859,13 +2078,19 @@
         </section>
       </main>
 
-      <!-- 2. RIGHT STICKY CONTROLS & QUIZ SIDEBAR -->
+      <!-- Mobile/Tablet Slide-Over Backdrop -->
+      <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+      <!-- 2. RIGHT STICKY CONTROLS & QUIZ SIDEBAR (DRAWER ON < 1024px) -->
       <aside id="workspaceSidebar" class="workspace-sidebar" aria-label="訓練選項與測驗控制面板">
         <!-- 2A. STUDY MODE CONTROLS -->
         <section id="studyControlsCard" class="card">
           <div class="sidebar-header-row">
             <span class="sidebar-title">⚙️ 來球與回擊設定</span>
-            <span class="sidebar-hint">即時連動示範動圖</span>
+            <div class="sidebar-header-right">
+              <span class="sidebar-hint">即時連動示範動圖</span>
+              <button type="button" class="drawer-close-btn" data-close-drawer>✕ 收合</button>
+            </div>
           </div>
 
           <div class="section-label">
@@ -1883,6 +2108,41 @@
             <div class="sidespin-btns">
               <button id="btnSideCW" class="opt-btn align-left" disabled></button>
               <button id="btnSideCCW" class="opt-btn align-left" disabled></button>
+            </div>
+          </div>
+
+          <!-- Incoming & Return Spin Speed Controls (Physical rps) -->
+          <div id="spinSpeedBox" class="spin-speed-box" aria-label="旋轉速度設定">
+            <div id="inSpinRow" class="spin-row">
+              <div class="spin-row-head">
+                <span>🌀 對方來球旋轉速度</span>
+                <span id="valInSpinRps" class="spin-rps-pill">標準 1.0×（~74 轉/秒）</span>
+              </div>
+              <div class="spin-slider-line">
+                <input id="rngInSpin" type="range" min="0.30" max="2.00" step="0.05" value="1.00" />
+              </div>
+              <div class="spin-preset-row">
+                <button type="button" data-inspin="0.4" class="spin-preset-btn">弱轉 0.4×</button>
+                <button type="button" data-inspin="1.0" class="spin-preset-btn active">標準 1.0×</button>
+                <button type="button" data-inspin="1.5" class="spin-preset-btn">強轉 1.5×</button>
+                <button type="button" data-inspin="2.0" class="spin-preset-btn">爆轉 2.0×</button>
+              </div>
+            </div>
+
+            <div id="outSpinRow" class="spin-row">
+              <div class="spin-row-head">
+                <span>🏓 我方回擊旋轉速度</span>
+                <span id="valOutSpinRps" class="spin-rps-pill ret">標準 1.0×（~41 轉/秒）</span>
+              </div>
+              <div class="spin-slider-line ret">
+                <input id="rngOutSpin" type="range" min="0.00" max="2.00" step="0.05" value="1.00" />
+              </div>
+              <div class="spin-preset-row">
+                <button type="button" data-outspin="0.0" class="spin-preset-btn">平擊 0×</button>
+                <button type="button" data-outspin="1.0" class="spin-preset-btn active-ret">標準 1.0×</button>
+                <button type="button" data-outspin="1.5" class="spin-preset-btn">加轉 1.5×</button>
+                <button type="button" data-outspin="2.0" class="spin-preset-btn">爆轉 2.0×</button>
+              </div>
             </div>
           </div>
 
@@ -1962,6 +2222,7 @@
               <span id="quizScorePill" class="stat-pill">答對 0 / 0</span>
               <span id="quizStreakPill" class="stat-pill">連勝 0</span>
               <button id="btnQuizNew" class="btn">🎲 換一題</button>
+              <button type="button" class="drawer-close-btn" data-close-drawer>✕ 收合</button>
             </div>
           </div>
 
@@ -2029,6 +2290,7 @@
     const state = {
       appMode: 'study',          // 'study' | 'quiz'
       handedness: 'left',        // 'left' (左手持拍預設) | 'right' (右手持拍)
+      gripStyle: 'shakehand',    // 'shakehand' (橫拍) | 'penhold' (直拍)
       stageLayout: 'triple',     // 'triple' (三視角同步) | 'behind' (我方視角放大) | 'split' (側視＋俯視)
       behindCam: {
         dist: 1.65,              // meters behind our endline (x = 2.74 + dist)
@@ -2041,6 +2303,8 @@
       },
       ballType: 'sideback',
       sidespinDir: 'cw',         // 'cw' (俯視順時針 ↻ 正手順旋) | 'ccw' (俯視逆時針 ↺ 逆旋轉/勾手)
+      inSpinScale: 1.0,          // incoming spin speed multiplier (0.30 .. 2.00)
+      outSpinScale: 1.0,         // return spin speed multiplier (0.00 .. 2.00)
       length: 'short',           // 'short' | 'half' | 'long'
       placement: 'fh',           // 'fh' | 'mid' | 'bh'
       incomingLine: 'cross',     // 'cross' | 'straight'
@@ -2056,7 +2320,7 @@
       showTopVectors: true,
       showCourtZones: true,
       showCommentary: true,
-      sidebarOpen: true,
+      sidebarOpen: typeof window !== 'undefined' ? window.innerWidth >= 1024 : true,
       currentTime: 0,
       impactPauseRemaining: 0,
       hasPausedAtImpact: false,
@@ -3199,24 +3463,53 @@
     }
 
     /*************************************************************************
-     * 3. DETERMINISTIC 3D PHYSICS ENGINE & SHOOTING SOLVER
+     * 3. DETERMINISTIC 3D PHYSICS ENGINE (40mm+ ABS BALL AERODYNAMICS & BOUNCE)
      *************************************************************************/
+    const BALL_MASS_KG = 0.0027;
+    const AIR_DENSITY = 1.225;
+    const AERO_K = (AIR_DENSITY * Math.PI * BALL_RADIUS_M * BALL_RADIUS_M) / (2 * BALL_MASS_KG); // ~0.28505 m^-1
+    const TWO_PI = Math.PI * 2;
+    const VISUAL_SPIN_FACTOR = 0.14; // Keeps visual spin speed strictly proportional to rps without aliasing
+
     function stepPhysics(p, dt) {
-      const drag = 0.08;
-      const speed = Math.hypot(p.vx, p.vy, p.vz);
-      let ax = -drag * p.vx * speed * 0.15;
-      let ay = -GRAVITY - drag * p.vy * speed * 0.15;
-      let az = -drag * p.vz * speed * 0.15;
+      const v = Math.hypot(p.vx, p.vy, p.vz);
+      const wMag = Math.hypot(p.omega, p.sideOmega);
+      const spinRatio = (BALL_RADIUS_M * wMag) / Math.max(v, 0.35);
 
-      // Vertical Magnus: vx>0 & omega>0 (CW topspin) -> ay < 0 (dips down)
-      const kMagnusY = 0.0028;
-      ay += -kMagnusY * p.vx * p.omega;
+      // Empirical 40mm+ table tennis lift saturation CL(S) and spin-coupled drag CD
+      const CL = (0.58 * spinRatio) / (1 + 0.55 * spinRatio);
+      const CD = 0.42 + 0.12 * CL;
 
-      // Lateral Magnus (Top-down canvas: +X right, +Z down):
-      // sideOmega > 0 (CW ↻) & vx > 0 -> az > 0 (curves downward +Z)
-      // sideOmega < 0 (CCW ↺) & vx > 0 -> az < 0 (curves upward -Z)
-      const kMagnusZ = 0.0044;
-      az += kMagnusZ * p.vx * p.sideOmega;
+      const dragFactor = AERO_K * CD * v;
+      let ax = -dragFactor * p.vx;
+      let ay = -GRAVITY - dragFactor * p.vy;
+      let az = -dragFactor * p.vz;
+
+      // Full 3D Magnus force: a_M = AERO_K * CL * v^2 * normalize(omegaVec x vVec)
+      // Align pure topspin/backspin axis strictly perpendicular to horizontal flight direction (ux, uz)
+      // so diagonal non-sidespin balls experience zero spurious lateral drift (0.0000 deg).
+      if (wMag > 1e-3 && v > 1e-3) {
+        const horizSpeed = Math.hypot(p.vx, p.vz);
+        const dirSign = p.vx >= 0 ? 1 : -1;
+        const ux = horizSpeed > 1e-4 ? p.vx / horizSpeed : dirSign;
+        const uz = horizSpeed > 1e-4 ? p.vz / horizSpeed : 0;
+        const omegaAlong = dirSign * p.omega;
+
+        const wx =  omegaAlong * uz;
+        const wy = -p.sideOmega;
+        const wz = -omegaAlong * ux;
+
+        const cx = wy * p.vz - wz * p.vy;
+        const cy = wz * p.vx - wx * p.vz;
+        const cz = wx * p.vy - wy * p.vx;
+        const cMag = Math.hypot(cx, cy, cz);
+        if (cMag > 1e-6) {
+          const aMag = AERO_K * CL * v * v;
+          ax += aMag * (cx / cMag);
+          ay += aMag * (cy / cMag);
+          az += aMag * (cz / cMag);
+        }
+      }
 
       p.vx += ax * dt;
       p.vy += ay * dt;
@@ -3225,50 +3518,106 @@
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.z += p.vz * dt;
-      p.theta += p.omega * dt;
-      p.sideTheta += p.sideOmega * dt;
+
+      // Mild aerodynamic spin decay (~5%/s) + alias-free visual spin accumulation
+      const spinDecay = 1 - 0.05 * dt;
+      p.omega *= spinDecay;
+      p.sideOmega *= spinDecay;
+      p.theta += p.omega * VISUAL_SPIN_FACTOR * dt;
+      p.sideTheta += p.sideOmega * VISUAL_SPIN_FACTOR * dt;
     }
 
     function applyTableBounce(p) {
-      const e = 0.84;
-      p.y = BALL_RADIUS_M;
-      p.vy = Math.abs(p.vy) * e;
+      // Real hollow-sphere rigid-body table bounce (I = 2/3 m R^2, e = 0.85)
+      const e = 0.85;
+      const vyIn = Math.abs(p.vy);
+      const Jn = (1 + e) * vyIn;
 
-      // Apply topspin/backspin acceleration or braking strictly along the ball's
-      // actual horizontal travel vector (vx, vz) so diagonal balls never kink without sidespin.
+      p.y = BALL_RADIUS_M;
+      p.vy = vyIn * e;
+
       const horizSpeed = Math.hypot(p.vx, p.vz);
       if (horizSpeed > 1e-4) {
         const ux = p.vx / horizSpeed;
         const uz = p.vz / horizSpeed;
         const dirSign = p.vx >= 0 ? 1 : -1;
-        const spinKickAlong = 0.018 * (dirSign * p.omega);
-        const newHorizSpeed = Math.max(0.25, horizSpeed * 0.90 + spinKickAlong);
+        const omegaAlong = dirSign * p.omega; // + = topspin, - = backspin (rad/s)
+
+        // Effective dynamic table friction grows smoothly with spin bite (0.20 -> 0.44)
+        // so weak / medium / heavy / pro spin produce clearly distinct bounce surges & braking
+        const spinNorm = Math.min(1.0, Math.abs(omegaAlong) / 880);
+        const muEff = 0.20 + 0.24 * spinNorm;
+
+        // Contact-patch slip velocity along flight & hollow-sphere rolling impulse (2/5 = 0.4)
+        const vSlip = horizSpeed - BALL_RADIUS_M * omegaAlong;
+        const JtRoll = -0.4 * vSlip;
+        const Jt = Math.max(-muEff * Jn, Math.min(muEff * Jn, JtRoll));
+
+        const newHorizSpeed = Math.max(0.24, horizSpeed + Jt);
         p.vx = ux * newHorizSpeed;
         p.vz = uz * newHorizSpeed;
-        // Only true sidespin imparts a lateral deflection on bounce
+
+        // Exact angular-momentum spin update: d(omega) = -(3/2) * Jt / R
+        const newOmegaAlong = omegaAlong - (1.5 * Jt) / BALL_RADIUS_M;
+        p.omega = dirSign * newOmegaAlong;
+
+        // Lateral bounce deflection strictly from true sidespin (0.0000mm drift when sideOmega === 0)
         if (Math.abs(p.sideOmega) > 1e-3) {
-          p.vz += 0.008 * p.sideOmega;
+          const latKick = Math.sign(p.sideOmega) * Math.min(0.62 * muEff * Jn, 0.00105 * Math.abs(p.sideOmega));
+          p.vz += latKick;
+          p.sideOmega *= 0.86;
         }
       }
-      p.omega = p.omega * 0.72 + (p.vx * 1.2);
     }
 
-    function solveArcToTarget(start, targetX, targetZ, flightTime, omega, sideOmega) {
-      let vx = (targetX - start.x) / flightTime;
-      let vy = (0.5 * GRAVITY * flightTime * flightTime - (start.y - BALL_RADIUS_M)) / flightTime;
-      let vz = (targetZ - start.z) / flightTime;
+    function solveArcToTarget(start, targetX, targetZ, baseFlightTime, omega, sideOmega, requireNetClearance = true) {
+      const crossesNet = (start.x < NET_X && targetX > NET_X) || (start.x > NET_X && targetX < NET_X);
+      let flightTime = baseFlightTime;
+      let best = null;
 
-      for (let iter = 0; iter < 14; iter++) {
-        const p = { x: start.x, y: start.y, z: start.z, vx, vy, vz, omega, sideOmega, theta: 0, sideTheta: 0 };
-        const steps = Math.round(flightTime / DT);
-        for (let i = 0; i < steps; i++) {
-          stepPhysics(p, DT);
+      for (let attempt = 0; attempt < 8; attempt++) {
+        let vx = (targetX - start.x) / flightTime;
+        let vy = (0.5 * GRAVITY * flightTime * flightTime - (start.y - BALL_RADIUS_M)) / flightTime;
+        let vz = (targetZ - start.z) / flightTime;
+        let minNetY = Infinity;
+
+        for (let iter = 0; iter < 16; iter++) {
+          const p = { x: start.x, y: start.y, z: start.z, vx, vy, vz, omega, sideOmega, theta: 0, sideTheta: 0 };
+          const steps = Math.max(6, Math.round(flightTime / DT));
+          minNetY = Infinity;
+          for (let i = 0; i < steps; i++) {
+            const prevX = p.x;
+            const prevY = p.y;
+            stepPhysics(p, DT);
+            if (crossesNet && ((prevX <= NET_X && p.x >= NET_X) || (prevX >= NET_X && p.x <= NET_X))) {
+              const frac = (NET_X - prevX) / ((p.x - prevX) || 1e-6);
+              minNetY = Math.min(minNetY, prevY + (p.y - prevY) * frac);
+            }
+          }
+          vx += ((targetX - p.x) / flightTime) * 0.82;
+          vy += ((BALL_RADIUS_M - p.y) / flightTime) * 0.82;
+          vz += ((targetZ - p.z) / flightTime) * 0.82;
         }
-        vx += ((targetX - p.x) / flightTime) * 0.85;
-        vy += ((BALL_RADIUS_M - p.y) / flightTime) * 0.85;
-        vz += ((targetZ - p.z) / flightTime) * 0.85;
+
+        best = { vx, vy, vz, flightTime };
+        if (!requireNetClearance || !crossesNet || minNetY >= NET_HEIGHT + BALL_RADIUS_M + 0.015) {
+          break;
+        }
+        flightTime += 0.035;
       }
-      return { vx, vy, vz };
+      return best;
+    }
+
+    function getIncomingBaseRps(ballType, length) {
+      const isShort = length === 'short';
+      const isHalf = length === 'half';
+      if (ballType === 'topspin')  return { vRps: isShort ? 42 : (isHalf ? 55 : 68), sRps: 0 };
+      if (ballType === 'backspin') return { vRps: isShort ? -58 : (isHalf ? -62 : -66), sRps: 0 };
+      if (ballType === 'nospin')   return { vRps: 1.0, sRps: 0 };
+      if (ballType === 'sidetop')  return { vRps: isShort ? 34 : (isHalf ? 44 : 52), sRps: 56 };
+      if (ballType === 'sideback') return { vRps: isShort ? -48 : (isHalf ? -52 : -56), sRps: 56 };
+      if (ballType === 'fastlong') return { vRps: 26, sRps: 0 };
+      return { vRps: 0, sRps: 0 };
     }
 
     function buildSimulation() {
@@ -3281,33 +3630,33 @@
       const hasSide = isSidespinBall(ballType);
       const sideSign = sidespinDir === 'cw' ? 1 : -1;
 
-      let inOmega = 0;
-      let inSideOmega = 0;
-      if (ballType === 'topspin')  { inOmega = isShort ? 36 : (isHalf ? 46 : 56); }
-      if (ballType === 'backspin') { inOmega = isShort ? -52 : (isHalf ? -55 : -58); }
-      if (ballType === 'nospin')   { inOmega = 1.0; }
-      if (ballType === 'sidetop')  { inOmega = isShort ? 34 : (isHalf ? 42 : 50); inSideOmega = sideSign * 52; }
-      if (ballType === 'sideback') { inOmega = isShort ? -46 : (isHalf ? -50 : -52); inSideOmega = sideSign * 52; }
-      if (ballType === 'fastlong') { inOmega = 24; }
+      const inScale = ballType === 'nospin' ? 1.0 : state.inSpinScale;
+      const outScale = isError ? 1.0 : state.outSpinScale;
+
+      const baseIn = getIncomingBaseRps(ballType, length);
+      const inVertRps = ballType === 'nospin' ? 1.0 : baseIn.vRps * inScale;
+      const inSideRps = hasSide ? sideSign * baseIn.sRps * inScale : 0;
+      const inTotalRps = Math.hypot(inVertRps, inSideRps);
+
+      const inOmega = inVertRps * TWO_PI;
+      const inSideOmega = inSideRps * TWO_PI;
 
       // First bounce X on receiver's half
       let targetBounceX;
       if (isShort) {
-        targetBounceX = (ballType === 'backspin' || ballType === 'sideback') ? 1.78 : 1.74;
+        targetBounceX = (ballType === 'backspin' || ballType === 'sideback') ? 1.82 : 1.74;
       } else if (isHalf) {
-        targetBounceX = (ballType === 'backspin' || ballType === 'sideback') ? 2.12 : 2.06;
+        targetBounceX = (ballType === 'backspin' || ballType === 'sideback') ? 2.15 : 2.08;
       } else {
-        targetBounceX = (ballType === 'fastlong') ? 2.58 : 2.46;
+        targetBounceX = (ballType === 'fastlong') ? 2.56 : 2.45;
       }
 
       // First bounce Z based on placement (FH / Mid / BH) & handedness
       let targetBounceZ = getPlacementZ(placement, handedness);
-      // Slight subtle offset for sidespin mid balls so curve is crystal-clear
       if (placement === 'mid' && hasSide) {
-        targetBounceZ = sideSign * 0.16;
+        targetBounceZ = sideSign * 0.14;
       } else if (hasSide && incomingLine === 'cross' && !isShort && Math.sign(targetBounceZ) === sideSign) {
-        // Keep deep cross-court + same-direction sidespin contact comfortably near the sideline
-        targetBounceZ *= 0.65;
+        targetBounceZ *= 0.62;
       }
 
       // Opponent start Z based on incomingLine (cross / straight)
@@ -3329,17 +3678,17 @@
         const leftFrac = (leftBounceX - start.x) / (targetBounceX - start.x);
         const leftBounceZ = startZ + (targetBounceZ - startZ) * leftFrac - (hasSide ? sideSign * 0.05 : 0);
         const tToLeft = isShort ? 0.22 : (ballType === 'fastlong' ? 0.15 : 0.18);
-        const tLeftToRight = isShort ? 0.46 : (isHalf ? 0.45 : (ballType === 'fastlong' ? 0.37 : 0.44));
+        const tLeftToRightBase = isShort ? 0.48 : (isHalf ? 0.46 : (ballType === 'fastlong' ? 0.36 : 0.44));
 
         const postLeftVel = solveArcToTarget(
           { x: leftBounceX, y: BALL_RADIUS_M, z: leftBounceZ },
-          targetBounceX, targetBounceZ, tLeftToRight, inOmega, inSideOmega
+          targetBounceX, targetBounceZ, tLeftToRightBase, inOmega, inSideOmega, true
         );
-        const preLeftVel = solveArcToTarget(start, leftBounceX, leftBounceZ, tToLeft, inOmega * 0.7, inSideOmega * 0.7);
+        const preLeftVel = solveArcToTarget(start, leftBounceX, leftBounceZ, tToLeft, inOmega * 0.75, inSideOmega * 0.75, false);
 
         p = { x: start.x, y: start.y, z: start.z, vx: preLeftVel.vx, vy: preLeftVel.vy, vz: preLeftVel.vz, omega: inOmega, sideOmega: inSideOmega, theta: 0, sideTheta: 0 };
 
-        const steps1 = Math.round(tToLeft / DT);
+        const steps1 = Math.round(preLeftVel.flightTime / DT);
         for (let i = 0; i < steps1; i++) {
           incomingFrames.push({ t, ...p, phase: 'incoming' });
           stepPhysics(p, DT);
@@ -3353,7 +3702,7 @@
         p.sideOmega = inSideOmega;
         incomingFrames.push({ t, ...p, phase: 'incoming', event: 'left_bounce' });
 
-        const steps2 = Math.round(tLeftToRight / DT);
+        const steps2 = Math.round(postLeftVel.flightTime / DT);
         for (let i = 0; i < steps2; i++) {
           stepPhysics(p, DT);
           t += DT;
@@ -3365,11 +3714,11 @@
           y: ballType === 'fastlong' ? 0.24 : (isShort ? 0.26 : 0.30),
           z: startZ
         };
-        const tFlight = isShort ? 0.56 : (isHalf ? 0.54 : (ballType === 'fastlong' ? 0.38 : 0.52));
-        const launchVel = solveArcToTarget(start, targetBounceX, targetBounceZ, tFlight, inOmega, inSideOmega);
+        const tFlightBase = isShort ? 0.56 : (isHalf ? 0.53 : (ballType === 'fastlong' ? 0.37 : 0.50));
+        const launchVel = solveArcToTarget(start, targetBounceX, targetBounceZ, tFlightBase, inOmega, inSideOmega, true);
         p = { x: start.x, y: start.y, z: start.z, vx: launchVel.vx, vy: launchVel.vy, vz: launchVel.vz, omega: inOmega, sideOmega: inSideOmega, theta: 0, sideTheta: 0 };
 
-        const steps = Math.round(tFlight / DT);
+        const steps = Math.round(launchVel.flightTime / DT);
         for (let i = 0; i < steps; i++) {
           incomingFrames.push({ t, ...p, phase: 'incoming' });
           stepPhysics(p, DT);
@@ -3379,21 +3728,25 @@
 
       applyTableBounce(p);
 
-      // Shape post-bounce forward speed accurately for short / half / long,
-      // scaling vz proportionally so diagonal balls keep their exact travel direction
-      const airTime2 = Math.max((2 * p.vy) / GRAVITY, 0.24);
+      // Soft tactical length envelope that preserves physical spin-strength bounce delta!
+      // Stronger topspin surges further forward; stronger backspin brakes noticeably shorter.
+      const airTime2 = Math.max((2 * p.vy) / GRAVITY, 0.22);
       const oldVx = p.vx;
       let targetVx = p.vx;
+      const spinShiftX = (inVertRps / 65) * 0.14; // +0.14m surge for strong topspin, -0.14m brake for strong backspin
       if (isShort) {
-        const maxVx = (2.52 - p.x) / airTime2;
-        if (targetVx > maxVx) targetVx = maxVx * 0.92;
-        if (targetVx < 0.72) targetVx = 0.72;
+        const maxShort2nd = Math.min(2.64, Math.max(2.12, 2.42 + spinShiftX));
+        const maxVx = (maxShort2nd - p.x) / airTime2;
+        if (targetVx > maxVx) targetVx = maxVx;
+        if (targetVx < 0.52) targetVx = 0.52;
       } else if (isHalf) {
-        // Aim second bounce right around endline (2.74 ± 0.06m)
-        targetVx = (2.76 - p.x) / airTime2;
+        const desiredHalf2nd = Math.min(2.96, Math.max(2.58, 2.75 + spinShiftX * 0.65));
+        const blendVx = (desiredHalf2nd - p.x) / airTime2;
+        targetVx = p.vx * 0.35 + blendVx * 0.65;
       } else {
-        const minVx = (3.14 - p.x) / airTime2;
-        if (targetVx < minVx) targetVx = minVx * 1.05;
+        const minLong2nd = Math.max(2.96, 3.12 + spinShiftX * 0.85);
+        const minVx = (minLong2nd - p.x) / airTime2;
+        if (targetVx < minVx) targetVx = minVx;
       }
       if (Math.abs(oldVx) > 1e-4 && targetVx !== oldVx) {
         const scaleRatio = targetVx / oldVx;
@@ -3411,7 +3764,7 @@
       let gt = t;
       let secondBouncePoint = null;
       let endlineCrossPoint = null;
-      for (let i = 0; i < 240; i++) {
+      for (let i = 0; i < 260; i++) {
         ghostFrames.push({ t: gt, ...gp });
         const prevX = gp.x;
         stepPhysics(gp, DT);
@@ -3449,24 +3802,38 @@
       const resolvedTargetKey = returnTarget === 'auto' ? (strat.defaultTarget || 'opp_bh') : returnTarget;
       const retTargetX = strat.retTargetX || (isShort ? 0.92 : 0.45);
       const retTargetZ = getOpponentTargetZ(resolvedTargetKey);
-      const retFlightTime = strat.retFlightTime || 0.44;
+      const retFlightTimeBase = strat.retFlightTime || 0.44;
 
-      const paddleAngleDeg = strat.angleDeg;
+      // Dynamic paddle pitch compensation according to incoming spin strength
+      let paddleAngleDeg = strat.angleDeg;
+      if (!isError && ballType !== 'nospin') {
+        const pitchDelta = Math.round((inScale - 1.0) * 9);
+        if (inVertRps < 0) paddleAngleDeg = Math.max(55, Math.min(150, strat.angleDeg + pitchDelta));
+        else if (inVertRps > 0) paddleAngleDeg = Math.max(46, Math.min(138, strat.angleDeg - pitchDelta));
+      }
+
       const swingVec = strat.swingVec;
       const swingSpan = strat.swingSpan;
-      const outOmega = isError ? (ballType === 'backspin' || ballType === 'sideback' ? 22 : -12) : strat.outOmega;
-      const outSideOmega = isError && hasSide ? sideSign * 22 : 0;
+
+      // Outgoing return spin in true physical rps -> rad/s
+      const baseOutRps = isError
+        ? (ballType === 'backspin' || ballType === 'sideback' ? 22 : -14)
+        : (strat.outOmega * 1.15);
+      const outVertRps = isError ? baseOutRps : baseOutRps * outScale;
+      const outSideRps = isError && hasSide ? sideSign * 24 * inScale : 0;
+      const outOmega = outVertRps * TWO_PI;
+      const outSideOmega = outSideRps * TWO_PI;
 
       const returnFrames = [];
       let rp = { ...p, omega: outOmega, sideOmega: outSideOmega };
       let returnInitVel = { vx: -2.5, vy: 0.5, vz: 0 };
 
       if (!isError) {
-        const retVel = solveArcToTarget(impactPoint, retTargetX, retTargetZ, retFlightTime, outOmega, outSideOmega);
+        const retVel = solveArcToTarget(impactPoint, retTargetX, retTargetZ, retFlightTimeBase, outOmega, outSideOmega, true);
         rp.vx = retVel.vx; rp.vy = retVel.vy; rp.vz = retVel.vz;
-        returnInitVel = { ...retVel };
+        returnInitVel = { vx: retVel.vx, vy: retVel.vy, vz: retVel.vz };
 
-        const retSteps = Math.round(retFlightTime / DT);
+        const retSteps = Math.round(retVel.flightTime / DT);
         for (let i = 0; i < retSteps; i++) {
           stepPhysics(rp, DT);
           t += DT;
@@ -3474,24 +3841,26 @@
         }
         applyTableBounce(rp);
         returnFrames.push({ t, ...rp, phase: 'return', event: 'return_bounce' });
-        for (let i = 0; i < 65; i++) {
+        for (let i = 0; i < 75; i++) {
           stepPhysics(rp, DT);
           t += DT;
           returnFrames.push({ t, ...rp, phase: 'return' });
-          if (rp.x < -0.35 || rp.y < -0.35) break;
+          if (rp.x < -0.45 || rp.y < -0.35) break;
         }
       } else {
-        if (ballType === 'topspin')      { rp.vx = -Math.max(4.4, (impactPoint.x + 1.05) / 0.52); rp.vy = 2.95; rp.vz = 0; }
-        else if (ballType === 'backspin'){ rp.vx = -2.35; rp.vy = isShort ? -0.18 : -0.35; rp.vz = 0; }
+        // Eat-spin error severity scales physically with incoming spin speed
+        const errBoost = 0.68 + 0.36 * inScale;
+        if (ballType === 'topspin')      { rp.vx = -Math.max(4.4, (impactPoint.x + 1.05) / 0.52) * (0.85 + 0.22 * inScale); rp.vy = 2.85 * errBoost; rp.vz = 0; }
+        else if (ballType === 'backspin'){ rp.vx = -2.35; rp.vy = (isShort ? -0.18 : -0.35) * errBoost; rp.vz = 0; }
         else if (ballType === 'nospin')  { rp.vx = -1.65; rp.vy = 3.55; rp.vz = 0; }
-        else if (ballType === 'sidetop') { rp.vx = -3.65; rp.vy = 2.55; rp.vz = -sideSign * 3.05; }
-        else if (ballType === 'sideback'){ rp.vx = -2.25; rp.vy = isShort ? -0.12 : -0.18; rp.vz = -sideSign * 2.25; }
-        else if (ballType === 'fastlong'){ rp.vx = -Math.max(4.6, (impactPoint.x + 1.15) / 0.50); rp.vy = 2.95; rp.vz = 0.25; }
+        else if (ballType === 'sidetop') { rp.vx = -3.65; rp.vy = 2.45 * errBoost; rp.vz = -sideSign * 2.95 * errBoost; }
+        else if (ballType === 'sideback'){ rp.vx = -2.25; rp.vy = (isShort ? -0.12 : -0.18) * errBoost; rp.vz = -sideSign * 2.20 * errBoost; }
+        else if (ballType === 'fastlong'){ rp.vx = -Math.max(4.6, (impactPoint.x + 1.15) / 0.50) * (0.88 + 0.18 * inScale); rp.vy = 2.85 * errBoost; rp.vz = 0.25; }
         returnInitVel = { vx: rp.vx, vy: rp.vy, vz: rp.vz };
 
         let hitNet = false;
         let ownSideFault = false;
-        for (let i = 0; i < 150; i++) {
+        for (let i = 0; i < 160; i++) {
           const prevX = rp.x;
           stepPhysics(rp, DT);
           t += DT;
@@ -3506,7 +3875,6 @@
           }
           if (rp.y <= BALL_RADIUS_M && rp.x >= 0 && rp.x <= TABLE_LENGTH && Math.abs(rp.z) <= TABLE_WIDTH / 2) {
             if (rp.x > NET_X && !hitNet) {
-              // Eat-spin ball dropped straight onto receiver's own half (fault!)
               ownSideFault = true;
               rp.y = BALL_RADIUS_M;
               rp.vx *= 0.28;
@@ -3524,16 +3892,17 @@
         }
       }
 
-      // Exact top-down paddle yaw solved from vector equilibrium R = N + f:
-      // Outgoing direction thetaR = atan2(-vz, -vx); sidespin friction rotates R by +sideSign * sideDeflectDeg.
-      // Hence yaw = thetaR - sideSign * sideDeflectDeg makes N + f 100% collinear with returnInitVel!
+      // Exact top-down paddle yaw solved from vector equilibrium R = N + f,
+      // with sidespin deflection angle scaling proportionally with incoming sidespin speed!
       const retAngleDeg = (Math.atan2(-returnInitVel.vz, -returnInitVel.vx) * 180) / Math.PI;
-      const sideDeflectDeg = hasSide ? Math.abs(strat.yawOverride || 16) : 0;
+      const sideDeflectDeg = hasSide
+        ? Math.round(Math.min(34, Math.max(5, Math.abs(strat.yawOverride || 16) * (0.35 + 0.65 * inScale))) * 10) / 10
+        : 0;
       let paddleYawDeg = 0;
       if (!isError) {
         paddleYawDeg = Math.round((retAngleDeg - sideSign * sideDeflectDeg) * 10) / 10;
       } else {
-        paddleYawDeg = 0; // Neutral vertical '|' paddle in error mode
+        paddleYawDeg = 0;
       }
 
       // Unified 3D swing vector shared by Side View, Top-Down View, and Behind-3D View
@@ -3571,6 +3940,11 @@
         inOmega,
         inSideOmega,
         outOmega,
+        outSideOmega,
+        inVertRps,
+        inSideRps,
+        inTotalRps,
+        outVertRps,
         hasSide,
         sideSign,
         isShort,
@@ -3998,7 +4372,7 @@
       ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.stroke();
 
-      if (showArrows && Math.abs(omega) > 6) {
+      if (showArrows && Math.abs(omega) > 18) {
         const isCW = omega > 0;
         const ar = r + 7;
         ctx.strokeStyle = isCW ? '#38bdf8' : '#f472b6';
@@ -4437,7 +4811,7 @@
       ctx.fill();
       ctx.stroke();
 
-      if (!hideSpoilers && idx <= simData.impactIndex && Math.abs(frame.sideOmega) > 8) {
+      if (!hideSpoilers && idx <= simData.impactIndex && Math.abs(frame.sideOmega) > 18) {
         drawSpinArc2D(ctx, bx, bz, 10, frame.sideOmega > 0, '#38bdf8', 1.6);
       } else if (!hideSpoilers && idx > simData.impactIndex && simData.hasSide && !simData.isError) {
         ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
@@ -4478,6 +4852,52 @@
       return { eye, target };
     }
 
+    function computePaddleGripPose() {
+      const isLeft = state.handedness === 'left';
+      const handSign = isLeft ? 1 : -1; // +1 => handle points toward LEFT (-w), -1 => toward RIGHT (+w)
+      const isPenhold = state.gripStyle === 'penhold';
+      const strat = simData ? simData.strategy : null;
+      const sName = strat ? strat.name : '';
+      const isFlick = /擰拉|台內反手/.test(sName);
+      const isShortTouch = simData ? (simData.isShort && /擺短|搓|劈/.test(sName)) : false;
+      const isBackhand = state.placement === 'bh' || (state.placement === 'mid' && !/正手/.test(sName)) || isFlick;
+
+      let absRollDeg;
+      let dirDesc;
+      if (isPenhold) {
+        // Penhold: handle points UPWARD angled toward the holding arm (+130..+164 deg)
+        if (isFlick) {
+          absRollDeg = 134;
+          dirDesc = isLeft ? '拍柄朝左上（橫打/擰拉）' : '拍柄朝右上（橫打/擰拉）';
+        } else if (isBackhand) {
+          absRollDeg = 160;
+          dirDesc = isLeft ? '拍柄朝上偏左（推擋/反手）' : '拍柄朝上偏右（推擋/反手）';
+        } else {
+          absRollDeg = 146;
+          dirDesc = isLeft ? '拍柄朝左上（正手）' : '拍柄朝右上（正手）';
+        }
+      } else {
+        // Shakehand: handle extends sideways/diagonally toward the playing wrist (never stabs straight down!)
+        if (isFlick) {
+          absRollDeg = 104;
+          dirDesc = isLeft ? '拍柄朝左微上（反手擰拉）' : '拍柄朝右微上（反手擰拉）';
+        } else if (isShortTouch) {
+          absRollDeg = 82;
+          dirDesc = isLeft ? '拍柄橫朝左（台內橫伸）' : '拍柄橫朝右（台內橫伸）';
+        } else if (isBackhand) {
+          absRollDeg = 78;
+          dirDesc = isLeft ? '拍柄朝左微下（反手）' : '拍柄朝右微下（反手）';
+        } else {
+          absRollDeg = 68;
+          dirDesc = isLeft ? '拍柄朝左下（正手）' : '拍柄朝右下（正手）';
+        }
+      }
+
+      const rollDeg = handSign * absRollDeg;
+      const gripLabel = `${isLeft ? '左手' : '右手'}${isPenhold ? '直拍' : '橫拍'}・${isBackhand ? '反手' : '正手'}（${dirDesc}）`;
+      return { rollDeg, isPenhold, gripLabel };
+    }
+
     function computePaddlePose3D(t) {
       const imp = simData.impactPoint;
       const dt = t - simData.impactTime;
@@ -4493,10 +4913,26 @@
       const cosT = Math.cos(tiltRad), sinT = Math.sin(tiltRad);
       const cosY = Math.cos(yawRad), sinY = Math.sin(yawRad);
 
-      // Orthonormal paddle axes: n = red front normal, u = handle->tip up, w = horizontal blade width
-      const n = { x: -cosT * cosY, y: sinT, z: -cosT * sinY };
-      const u = { x: sinT * cosY,  y: cosT, z: sinT * sinY };
-      const w = { x: sinY,         y: 0,    z: -cosY };
+      // Base orthonormal axes: n = red front normal, u0 = vertical up in blade plane, w0 = right in blade plane
+      const n  = { x: -cosT * cosY, y: sinT, z: -cosT * sinY };
+      const u0 = { x: sinT * cosY,  y: cosT, z: sinT * sinY };
+      const w0 = { x: sinY,         y: 0,    z: -cosY };
+
+      // Rotate (u0, w0) in-plane around normal n to reflect Shakehand/Penhold + Left/Right + FH/BH grip
+      // Notice n and tangent contact point remain 100.000% invariant (det = +1 preserved)!
+      const grip = computePaddleGripPose();
+      const rollRad = (grip.rollDeg * Math.PI) / 180;
+      const cosR = Math.cos(rollRad), sinR = Math.sin(rollRad);
+      const u = {
+        x: cosR * u0.x + sinR * w0.x,
+        y: cosR * u0.y + sinR * w0.y,
+        z: cosR * u0.z + sinR * w0.z
+      };
+      const w = {
+        x: -sinR * u0.x + cosR * w0.x,
+        y: -sinR * u0.y + cosR * w0.y,
+        z: -sinR * u0.z + cosR * w0.z
+      };
 
       // Exact tangent contact: red rubber front surface kisses ball at impact (zero gap, zero clip)
       const contactOffset = BALL_VIS_R_3D + PADDLE_HALF_THICK_3D;
@@ -4519,7 +4955,7 @@
         y: baseY + sv.dy * span * 0.78,
         z: baseZ + sv.dz * span * 0.78
       };
-      return { pos, backPos, followPos, n, u, w, swingProgress };
+      return { pos, backPos, followPos, n, u, w, swingProgress, grip };
     }
 
     // --- Three.js WebGL Engine for Behind-Player 3D View ---
@@ -4800,13 +5236,14 @@
         frontBadge.position.set(0, -0.058, 0.0065);
         group.add(frontBadge);
 
-        // Flared wood handle extending along -Y
+        // Flared wood handle extending along -Y (scaled dynamically for Shakehand vs Penhold)
         const handleGeom = new THREE.CylinderGeometry(0.014, 0.019, 0.105, 14);
         handleGeom.scale(1.0, 1.0, 0.72);
         const handle = new THREE.Mesh(handleGeom, handleMat);
         handle.position.set(0, -0.128, 0);
         handle.castShadow = true;
         group.add(handle);
+        this.paddleHandle = handle;
 
         scene.add(group);
         this.paddleGroup = group;
@@ -5071,6 +5508,13 @@
           const rotMat = new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis);
           this.paddleGroup.quaternion.setFromRotationMatrix(rotMat);
 
+          // Adjust handle length visually for Penhold (shorter) vs Shakehand (standard)
+          if (this.paddleHandle) {
+            const isPen = pose.grip && pose.grip.isPenhold;
+            this.paddleHandle.scale.set(isPen ? 1.08 : 1.0, isPen ? 0.74 : 1.0, 1.0);
+            this.paddleHandle.position.set(0, isPen ? -0.114 : -0.128, 0);
+          }
+
           // Solid vs semi-transparent X-ray paddle toggle
           const ghost = state.behindCam.paddleGhost;
           ['redMat', 'woodMat', 'blackMat'].forEach(k => {
@@ -5111,15 +5555,15 @@
           this.swingArrow.visible = false;
         }
 
-        // Update HUD pill text
-        const isLeft = state.handedness === 'left';
+        // Update HUD pill text with active grip orientation
+        const gripInfo = computePaddleGripPose();
         const orbitStr = Math.abs(state.behindCam.orbitYawDeg) >= 2
           ? `｜視角旋轉 ${state.behindCam.orbitYawDeg > 0 ? '右' : '左'}${Math.round(Math.abs(state.behindCam.orbitYawDeg))}°`
           : '';
         const modeHint = state.behindCam.dragMode === 'orbit' ? '左鍵旋轉・右鍵平移' : '左鍵平移・右鍵旋轉';
         const hud = document.getElementById('behindHudPill');
         if (hud) {
-          hud.textContent = `${isLeft ? '左手視角（左＝正手・右＝反手）' : '右手視角（左＝反手・右＝正手）'}${orbitStr}｜${modeHint}・滾輪縮放`;
+          hud.textContent = `${gripInfo.gripLabel}${orbitStr}｜${modeHint}・滾輪縮放`;
         }
 
         this.renderer.render(this.scene, this.camera);
@@ -5458,16 +5902,29 @@
       document.getElementById('btnBehindPresetNear').className = `mini-btn${cam.preset === 'near' ? ' active' : ''}`;
     }
 
+    function formatSpinStrengthTag(scale) {
+      if (scale <= 0.02) return '平擊不轉';
+      if (scale < 0.65) return '弱轉';
+      if (scale < 1.25) return '標準';
+      if (scale < 1.75) return '強轉';
+      return '爆轉';
+    }
+
     function updateToggleStyles() {
       const isFastLong = state.ballType === 'fastlong';
+      const isNoSpin = state.ballType === 'nospin';
       const hasSide = isSidespinBall(state.ballType);
       const isLeft = state.handedness === 'left';
+      const isPenhold = state.gripStyle === 'penhold';
+      const isNarrow = window.innerWidth < 1024;
 
-      // Global mode & hand & layout buttons
+      // Global mode & hand & grip & layout buttons
       document.getElementById('btnAppStudy').className = `seg-btn${state.appMode === 'study' ? ' active' : ''}`;
       document.getElementById('btnAppQuiz').className = `seg-btn${state.appMode === 'quiz' ? ' active-amber' : ''}`;
       document.getElementById('btnHandLeft').className = `seg-btn${isLeft ? ' active-emerald' : ''}`;
       document.getElementById('btnHandRight').className = `seg-btn${!isLeft ? ' active-emerald' : ''}`;
+      document.getElementById('btnGripShakehand').className = `seg-btn${!isPenhold ? ' active-emerald' : ''}`;
+      document.getElementById('btnGripPenhold').className = `seg-btn${isPenhold ? ' active-emerald' : ''}`;
       document.getElementById('btnLayoutTriple').className = `seg-btn${state.stageLayout === 'triple' ? ' active' : ''}`;
       document.getElementById('btnLayoutBehind').className = `seg-btn${state.stageLayout === 'behind' ? ' active' : ''}`;
       document.getElementById('btnLayoutSplit').className = `seg-btn${state.stageLayout === 'split' ? ' active' : ''}`;
@@ -5493,8 +5950,53 @@
       if (wsLayout) wsLayout.classList.toggle('sidebar-collapsed', !state.sidebarOpen);
       const btnSidebar = document.getElementById('btnToggleSidebar');
       if (btnSidebar) {
-        btnSidebar.className = `btn desktop-only-btn${state.sidebarOpen ? ' btn-primary' : ''}`;
-        btnSidebar.textContent = state.sidebarOpen ? '◧ 側欄：開' : '◧ 側欄：收合';
+        if (isNarrow && state.appMode === 'quiz' && !state.sidebarOpen) {
+          btnSidebar.className = 'btn btn-emerald';
+          btnSidebar.textContent = '🎯 開啟測驗作答';
+        } else {
+          btnSidebar.className = `btn${state.sidebarOpen ? ' btn-primary' : ''}`;
+          btnSidebar.textContent = state.sidebarOpen ? '◧ 側欄：開' : (isNarrow ? '◧ 開啟選項欄' : '◧ 側欄：收合');
+        }
+      }
+
+      // Spin Speed Controls (Incoming & Return rps)
+      const inSpinRow = document.getElementById('inSpinRow');
+      const rngInSpin = document.getElementById('rngInSpin');
+      const valInSpin = document.getElementById('valInSpinRps');
+      if (inSpinRow && rngInSpin && valInSpin) {
+        inSpinRow.classList.toggle('disabled', isNoSpin);
+        rngInSpin.disabled = isNoSpin;
+        rngInSpin.value = state.inSpinScale.toFixed(2);
+        const inRps = simData ? Math.round(simData.inTotalRps) : 0;
+        valInSpin.textContent = isNoSpin
+          ? '不轉球（近 0 轉/秒）'
+          : `${formatSpinStrengthTag(state.inSpinScale)} ${state.inSpinScale.toFixed(1)}×（${inRps} 轉/秒）`;
+        document.querySelectorAll('[data-inspin]').forEach(btn => {
+          btn.disabled = isNoSpin;
+          const v = parseFloat(btn.dataset.inspin);
+          btn.classList.toggle('active', !isNoSpin && Math.abs(state.inSpinScale - v) < 0.04);
+        });
+      }
+
+      const outSpinRow = document.getElementById('outSpinRow');
+      const rngOutSpin = document.getElementById('rngOutSpin');
+      const valOutSpin = document.getElementById('valOutSpinRps');
+      const isErrStrat = simData ? simData.isError : false;
+      if (outSpinRow && rngOutSpin && valOutSpin) {
+        outSpinRow.classList.toggle('disabled', isErrStrat);
+        rngOutSpin.disabled = isErrStrat;
+        rngOutSpin.value = state.outSpinScale.toFixed(2);
+        const outRpsSigned = simData ? simData.outVertRps : 0;
+        const outRpsAbs = Math.round(Math.abs(outRpsSigned));
+        const outSpinType = outRpsAbs < 4 ? '平擊' : (outRpsSigned < 0 ? '上旋' : '下旋');
+        valOutSpin.textContent = isErrStrat
+          ? '吃轉失誤示範中'
+          : `${formatSpinStrengthTag(state.outSpinScale)} ${state.outSpinScale.toFixed(1)}×（${outSpinType} ${outRpsAbs} 轉/秒）`;
+        document.querySelectorAll('[data-outspin]').forEach(btn => {
+          btn.disabled = isErrStrat;
+          const v = parseFloat(btn.dataset.outspin);
+          btn.classList.toggle('active-ret', !isErrStrat && Math.abs(state.outSpinScale - v) < 0.04);
+        });
       }
 
       // Length buttons
@@ -5557,9 +6059,14 @@
       const isErr = simData.isError;
       const hideSpoilers = isQuizHidingSpoilers();
 
+      const inRps = Math.round(simData.inTotalRps);
+      const outRps = Math.round(Math.abs(simData.outVertRps));
+      const outTypeStr = outRps < 4 ? '平擊' : (simData.outVertRps < 0 ? '上旋' : '下旋');
+
       document.getElementById('coachTitle').textContent =
         `${bt.name} × ${getLengthLabel(state.length)} × ${getPlacementLabel(state.placement)}｜${strat.name}`;
-      document.getElementById('coachSpinBadge').textContent = inc.spinBadge;
+      document.getElementById('coachSpinBadge').textContent =
+        `${inc.spinBadge}｜來球 ${inRps} 轉/秒 → 回球 ${outTypeStr} ${outRps} 轉/秒`;
 
       document.getElementById('infoIncomingTitle').textContent = inc.title;
       document.getElementById('infoServeCue').innerHTML = inc.serveCue.map(c => `<span class="chip">${c}</span>`).join('');
@@ -5568,7 +6075,8 @@
       document.getElementById('infoTechTitle').textContent = strat.name;
       document.getElementById('infoTechMeta').innerHTML = `
         <span class="chip">擊球點：${strat.timing}</span>
-        <span class="chip">${strat.angleText}</span>
+        <span class="chip">實際拍面：${simData.paddleAngleDeg}°</span>
+        <span class="chip">回球：${outTypeStr} ${outRps} 轉/秒</span>
         <span class="chip">${strat.swingText}</span>
       `;
       document.getElementById('infoTechDesc').textContent = strat.techDesc;
@@ -5666,10 +6174,14 @@
         ? `紅線軌跡顯示吃轉失誤結果（${strat.summary}）。建議點選上方正確策略卡片對照拍面與揮拍修正！`
         : `橘線穩穩過網落入對手目標區（${fw.targetLabel}）。${strat.principleTitle}：${strat.principleDesc}`;
 
+      const inRps = Math.round(simData.inTotalRps);
+      const outRpsAbs = Math.round(Math.abs(simData.outVertRps));
+      const outSpinLbl = outRpsAbs < 4 ? '平擊' : (simData.outVertRps < 0 ? '上旋' : '下旋');
+
       return [
         {
           seekTime: Math.max(0.02, bounceT * 0.45),
-          headline: `① 判讀球種與球路：${bt.name}（${modeStr}・${lineStr}往${placeStr}）`,
+          headline: `① 判讀球種與球路：${bt.name}・${inRps} 轉/秒（${modeStr}・${lineStr}往${placeStr}）`,
           body: `${spinFlightCue} 透過我方背後 3D 視角與俯視圖，可先鎖定對手出手方向與來球路線。`,
           badge: '① 來球判讀中'
         },
@@ -5687,7 +6199,7 @@
         },
         {
           seekTime: Math.min(simData.totalTime - 0.02, simData.impactTime + (simData.totalTime - simData.impactTime) * 0.55),
-          headline: resultHeadline,
+          headline: simData.isError ? resultHeadline : `${resultHeadline}（回球${outSpinLbl} ${outRpsAbs} 轉/秒）`,
           body: resultBody,
           badge: simData.isError ? '④ 吃轉失誤結果' : '④ 回球落點結果'
         }
@@ -5711,7 +6223,7 @@
         phaseIdx = 3;
       }
 
-      const key = `${state.ballType}|${state.sidespinDir}|${state.length}|${state.placement}|${state.incomingLine}|${state.playMode}|${state.handedness}|${state.returnTarget}|${state.strategyId}|${phaseIdx}`;
+      const key = `${state.ballType}|${state.sidespinDir}|${state.inSpinScale}|${state.outSpinScale}|${state.gripStyle}|${state.length}|${state.placement}|${state.incomingLine}|${state.playMode}|${state.handedness}|${state.returnTarget}|${state.strategyId}|${phaseIdx}`;
       if (!force && key === lastCommentaryKey) return;
       lastCommentaryKey = key;
 
@@ -5855,6 +6367,8 @@
       // Apply scenario into simulation engine
       state.ballType = next.ballType;
       state.sidespinDir = next.sidespinDir;
+      state.inSpinScale = 1.0;
+      state.outSpinScale = 1.0;
       state.length = next.length;
       state.placement = next.placement;
       state.incomingLine = next.incomingLine;
@@ -6015,9 +6529,11 @@
       rebuildAndReset();
     });
     document.getElementById('btnAppQuiz').addEventListener('click', () => {
-      const needResize = !state.sidebarOpen;
+      const isDesktop = window.innerWidth >= 1024;
+      const needResize = isDesktop && !state.sidebarOpen;
       state.appMode = 'quiz';
-      state.sidebarOpen = true;
+      // Desktop: open sidebar beside stage; Narrow screen: collapse drawer first so user can watch the serve
+      state.sidebarOpen = isDesktop;
       startNewQuizQuestion();
       if (needResize) {
         requestAnimationFrame(() => {
@@ -6044,6 +6560,37 @@
       rebuildAndReset();
     });
 
+    document.getElementById('btnGripShakehand').addEventListener('click', () => {
+      state.gripStyle = 'shakehand';
+      updateToggleStyles();
+      drawAllViews();
+    });
+    document.getElementById('btnGripPenhold').addEventListener('click', () => {
+      state.gripStyle = 'penhold';
+      updateToggleStyles();
+      drawAllViews();
+    });
+
+    // Incoming & Return Spin Speed Sliders + Presets
+    function setInSpinScale(val) {
+      if (state.ballType === 'nospin') return;
+      state.inSpinScale = Math.max(0.30, Math.min(2.00, Math.round(val * 20) / 20));
+      rebuildAndReset();
+    }
+    function setOutSpinScale(val) {
+      if (simData && simData.isError) return;
+      state.outSpinScale = Math.max(0.00, Math.min(2.00, Math.round(val * 20) / 20));
+      rebuildAndReset();
+    }
+    document.getElementById('rngInSpin').addEventListener('input', (e) => setInSpinScale(parseFloat(e.target.value)));
+    document.getElementById('rngOutSpin').addEventListener('input', (e) => setOutSpinScale(parseFloat(e.target.value)));
+    document.querySelectorAll('[data-inspin]').forEach(btn => {
+      btn.addEventListener('click', () => setInSpinScale(parseFloat(btn.dataset.inspin)));
+    });
+    document.querySelectorAll('[data-outspin]').forEach(btn => {
+      btn.addEventListener('click', () => setOutSpinScale(parseFloat(btn.dataset.outspin)));
+    });
+
     function setStageLayout(layout) {
       state.stageLayout = layout;
       updateToggleStyles();
@@ -6064,6 +6611,28 @@
 
     document.getElementById('btnToggleSidebar').addEventListener('click', () => {
       setSidebarOpen(!state.sidebarOpen);
+    });
+    document.getElementById('sidebarBackdrop').addEventListener('click', () => {
+      if (window.innerWidth < 1024 && state.sidebarOpen) setSidebarOpen(false);
+    });
+    document.querySelectorAll('[data-close-drawer]').forEach(btn => {
+      btn.addEventListener('click', () => setSidebarOpen(false));
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && window.innerWidth < 1024 && state.sidebarOpen) {
+        setSidebarOpen(false);
+      }
+    });
+    let lastWasNarrow = window.innerWidth < 1024;
+    window.addEventListener('resize', () => {
+      const isNarrowNow = window.innerWidth < 1024;
+      if (isNarrowNow !== lastWasNarrow) {
+        lastWasNarrow = isNarrowNow;
+        // Entering narrow screen: collapse drawer so it doesn't cover the stage unexpectedly
+        // Entering desktop: restore sidebar automatically
+        state.sidebarOpen = !isNarrowNow;
+        updateToggleStyles();
+      }
     });
 
     document.querySelectorAll('.phase-pill').forEach(btn => {
