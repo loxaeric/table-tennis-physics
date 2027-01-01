@@ -135,6 +135,74 @@
       color: #ffffff;
     }
 
+    /* Always-Accessible Fixed Right-Edge Sidebar Toggle Tab */
+    .sidebar-dock-tab {
+      position: fixed;
+      top: 50%;
+      right: 0;
+      transform: translateY(-50%);
+      z-index: 65;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      width: 28px;
+      padding: 11px 3px;
+      border-radius: 10px 0 0 10px;
+      border: 1px solid rgba(56, 189, 248, 0.52);
+      border-right: none;
+      background: rgba(15, 25, 45, 0.94);
+      backdrop-filter: blur(8px);
+      color: #bae6fd;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: -4px 4px 18px rgba(0, 0, 0, 0.48);
+      transition: right 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      user-select: none;
+    }
+
+    .sidebar-dock-tab:hover {
+      background: rgba(24, 39, 68, 0.98);
+      border-color: var(--sky);
+      color: #ffffff;
+    }
+
+    .sidebar-dock-tab.is-open {
+      width: 24px;
+      padding: 10px 2px;
+      background: rgba(13, 21, 38, 0.95);
+      border-color: var(--border-strong);
+      color: #cbd5e1;
+      box-shadow: -3px 3px 12px rgba(0, 0, 0, 0.38);
+    }
+
+    .sidebar-dock-tab.is-open:hover {
+      border-color: var(--sky);
+      color: #ffffff;
+    }
+
+    .sidebar-dock-tab.is-quiz-attn {
+      background: rgba(6, 78, 59, 0.94);
+      border-color: rgba(52, 211, 153, 0.72);
+      color: #a7f3d0;
+    }
+
+    .sidebar-dock-tab .dock-arrow {
+      font-size: 14px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .sidebar-dock-tab .dock-label {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      line-height: 1;
+    }
+
     /* Narrow Viewport (< 1024px): Slide-Over Collapsible Controls Drawer */
     @media (max-width: 1023.98px) {
       .workspace-sidebar {
@@ -142,7 +210,7 @@
         top: 0;
         right: 0;
         bottom: 0;
-        width: min(92vw, 404px);
+        width: min(88vw, 400px);
         max-width: 100vw;
         z-index: 60;
         background: var(--bg-950);
@@ -2265,6 +2333,12 @@
       </aside>
     </div>
   </div>
+
+  <!-- Always-Accessible Fixed Right-Edge Sidebar Toggle Tab -->
+  <button id="btnSidebarDockTab" type="button" class="sidebar-dock-tab is-open" aria-label="展開或收合右側控制選項欄" title="收合右側選項欄">
+    <span id="dockTabArrow" class="dock-arrow">›</span>
+    <span id="dockTabLabel" class="dock-label">收合</span>
+  </button>
 
   <script>
     /*************************************************************************
@@ -4854,48 +4928,57 @@
 
     function computePaddleGripPose() {
       const isLeft = state.handedness === 'left';
-      const handSign = isLeft ? 1 : -1; // +1 => handle points toward LEFT (-w), -1 => toward RIGHT (+w)
       const isPenhold = state.gripStyle === 'penhold';
       const strat = simData ? simData.strategy : null;
       const sName = strat ? strat.name : '';
       const isFlick = /擰拉|台內反手/.test(sName);
+      const isExplicitBH = /反手|擰拉/.test(sName);
+      const isExplicitFH = /正手/.test(sName);
       const isShortTouch = simData ? (simData.isShort && /擺短|搓|劈/.test(sName)) : false;
-      const isBackhand = state.placement === 'bh' || (state.placement === 'mid' && !/正手/.test(sName)) || isFlick;
+
+      // Forehand on FH zone unless user explicitly picks a backhand technique (e.g. 反手擰拉)
+      const isBackhand = isExplicitBH || (!isExplicitFH && (state.placement === 'bh' || state.placement === 'mid'));
+
+      // Biomechanical handle direction in behind-player view (+1 => handle toward LEFT, -1 => toward RIGHT):
+      // - Forehand: arm extends outward from body -> handle points INWARD toward body/center!
+      //   (Left-hand FH: body is to the RIGHT => handle RIGHT (-1); Right-hand FH: body is to the LEFT => handle LEFT (+1))
+      // - Backhand: forearm crosses chest from holding shoulder -> handle points toward HOLDING ARM side!
+      //   (Left-hand BH: left elbow is LEFT => handle LEFT (+1); Right-hand BH: right elbow is RIGHT => handle RIGHT (-1))
+      const handleSign = (isLeft ? 1 : -1) * (isBackhand ? 1 : -1);
+      const handleSideText = handleSign > 0 ? '左' : '右';
 
       let absRollDeg;
       let dirDesc;
       if (isPenhold) {
-        // Penhold: handle points UPWARD angled toward the holding arm (+130..+164 deg)
         if (isFlick) {
           absRollDeg = 134;
-          dirDesc = isLeft ? '拍柄朝左上（橫打/擰拉）' : '拍柄朝右上（橫打/擰拉）';
+          dirDesc = `拍柄朝${handleSideText}上（直拍橫打/擰拉）`;
         } else if (isBackhand) {
-          absRollDeg = 160;
-          dirDesc = isLeft ? '拍柄朝上偏左（推擋/反手）' : '拍柄朝上偏右（推擋/反手）';
+          absRollDeg = 158;
+          dirDesc = `拍柄朝上偏${handleSideText}（直拍推擋/反手）`;
         } else {
           absRollDeg = 146;
-          dirDesc = isLeft ? '拍柄朝左上（正手）' : '拍柄朝右上（正手）';
+          dirDesc = `拍柄朝${handleSideText}上（直拍正手靠身體側）`;
         }
       } else {
-        // Shakehand: handle extends sideways/diagonally toward the playing wrist (never stabs straight down!)
         if (isFlick) {
           absRollDeg = 104;
-          dirDesc = isLeft ? '拍柄朝左微上（反手擰拉）' : '拍柄朝右微上（反手擰拉）';
-        } else if (isShortTouch) {
-          absRollDeg = 82;
-          dirDesc = isLeft ? '拍柄橫朝左（台內橫伸）' : '拍柄橫朝右（台內橫伸）';
+          dirDesc = `拍柄朝${handleSideText}微上（反手擰拉）`;
+        } else if (isShortTouch && !isBackhand) {
+          absRollDeg = 74;
+          dirDesc = `拍柄朝${handleSideText}下（正手台內擺短）`;
         } else if (isBackhand) {
           absRollDeg = 78;
-          dirDesc = isLeft ? '拍柄朝左微下（反手）' : '拍柄朝右微下（反手）';
+          dirDesc = `拍柄朝${handleSideText}下（反手靠肘側）`;
         } else {
           absRollDeg = 68;
-          dirDesc = isLeft ? '拍柄朝左下（正手）' : '拍柄朝右下（正手）';
+          dirDesc = `拍柄朝${handleSideText}下（正手靠身體側）`;
         }
       }
 
-      const rollDeg = handSign * absRollDeg;
+      const rollDeg = handleSign * absRollDeg;
       const gripLabel = `${isLeft ? '左手' : '右手'}${isPenhold ? '直拍' : '橫拍'}・${isBackhand ? '反手' : '正手'}（${dirDesc}）`;
-      return { rollDeg, isPenhold, gripLabel };
+      return { rollDeg, isPenhold, isBackhand, gripLabel };
     }
 
     function computePaddlePose3D(t) {
@@ -5958,6 +6041,7 @@
           btnSidebar.textContent = state.sidebarOpen ? '◧ 側欄：開' : (isNarrow ? '◧ 開啟選項欄' : '◧ 側欄：收合');
         }
       }
+      syncSidebarDockTab();
 
       // Spin Speed Controls (Incoming & Return rps)
       const inSpinRow = document.getElementById('inSpinRow');
@@ -6519,6 +6603,7 @@
       state.sidebarOpen = open;
       updateToggleStyles();
       requestAnimationFrame(() => {
+        syncSidebarDockTab();
         resizeCanvases();
         drawAllViews();
       });
@@ -6609,7 +6694,44 @@
       if (state.showCommentary) updateCommentaryBar(true);
     });
 
+    function syncSidebarDockTab() {
+      const tab = document.getElementById('btnSidebarDockTab');
+      const arrow = document.getElementById('dockTabArrow');
+      const label = document.getElementById('dockTabLabel');
+      if (!tab || !arrow || !label) return;
+
+      const isNarrow = window.innerWidth < 1024;
+      const isQuiz = state.appMode === 'quiz';
+      tab.classList.toggle('is-open', state.sidebarOpen);
+      tab.classList.toggle('is-quiz-attn', !state.sidebarOpen && isQuiz);
+
+      if (state.sidebarOpen) {
+        arrow.textContent = '›';
+        label.textContent = '收合';
+        tab.title = '收合右側選項欄';
+        if (isNarrow) {
+          tab.style.right = 'min(88vw, 400px)';
+        } else {
+          const sb = document.getElementById('workspaceSidebar');
+          if (sb) {
+            const rect = sb.getBoundingClientRect();
+            const vw = document.documentElement.clientWidth || window.innerWidth;
+            const rightPx = Math.max(0, Math.round(vw - rect.left - 1));
+            tab.style.right = `${rightPx}px`;
+          }
+        }
+      } else {
+        arrow.textContent = '‹';
+        label.textContent = isQuiz ? '測驗' : '選項';
+        tab.title = isQuiz ? '展開右側測驗作答欄' : '展開右側選項欄';
+        tab.style.right = '0px';
+      }
+    }
+
     document.getElementById('btnToggleSidebar').addEventListener('click', () => {
+      setSidebarOpen(!state.sidebarOpen);
+    });
+    document.getElementById('btnSidebarDockTab').addEventListener('click', () => {
       setSidebarOpen(!state.sidebarOpen);
     });
     document.getElementById('sidebarBackdrop').addEventListener('click', () => {
@@ -6628,10 +6750,10 @@
       const isNarrowNow = window.innerWidth < 1024;
       if (isNarrowNow !== lastWasNarrow) {
         lastWasNarrow = isNarrowNow;
-        // Entering narrow screen: collapse drawer so it doesn't cover the stage unexpectedly
-        // Entering desktop: restore sidebar automatically
         state.sidebarOpen = !isNarrowNow;
         updateToggleStyles();
+      } else {
+        syncSidebarDockTab();
       }
     });
 
